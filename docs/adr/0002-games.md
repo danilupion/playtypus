@@ -25,17 +25,21 @@ interface Game<Config, State, Move, View, Event> {
   state: ZodType<State>; // a saved state is checked before it's trusted
   move: ZodType<Move>;
 
-  setup(config: Config, seats: readonly SeatId[], at: Moment): State;
+  setup(config: Config, seats: readonly SeatId[], at: Moment): Step<State, Event>;
   play(state: State, seat: SeatId, move: Move, at: Moment): Step<State, Event> | Refusal;
+  waiting(state: State): readonly SeatId[]; // who it can't go on without
   deadline(state: State): number | null; // when the game wants to be woken
   timeout(state: State, at: Moment): Step<State, Event>;
-  absent(state: State, seat: SeatId, at: Moment): Step<State, Event>; // they're not coming: play on without them
+  skip(state: State, seat: SeatId, at: Moment): Step<State, Event>; // go on without them, this time
+  leave(state: State, seat: SeatId, at: Moment): Step<State, Event>; // out of the match for good
   result(state: State): Ranking | null; // null while it's being played
 
   view(state: State, viewer: Viewer): View;
   seen(event: Event, viewer: Viewer): Event | null;
 }
 type Moment = { now: number; random: Random };
+type Refusal = { refused: string }; // a key; the texts are the web app's
+type Ranking = readonly (readonly SeatId[])[]; // best first; those who tie share a place
 type Viewer = { seats: readonly SeatId[] }; // several on a shared phone; none for the TV and whoever watches
 ```
 
@@ -77,8 +81,11 @@ The harness in `engine` runs them on the list of games, so a new game can't skip
   game says how: Mnemo reshuffles the faces it hasn't shown them) and the view and events must come out identical. This
   catches a hint, an order or an id, and not only a picture's name.
 - **It resumes.** At every step the state goes through JSON and its schema, and play goes on the same.
-- **Its version is honest.** States saved from fixed seeds are kept in the repository for each version; changing what
-  one gives without raising `version` fails.
+- **Its version is honest.** Matches played once are kept in the repository for each version, move by move, and today's
+  rules must take them to the same place. Changing that without raising `version` fails.
+- **It can be deserted.** Whenever everyone leaves, it's over, and the ranking has them all.
+
+The harness is tested too: with games that tell a secret on purpose, in a view or in an event, it has to notice.
 
 ## Options considered
 

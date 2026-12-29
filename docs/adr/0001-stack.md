@@ -29,14 +29,16 @@ The first version of this game was Express, Socket.IO and Create React App.
 | Package                        | What it holds                                                                       | May import             |
 | ------------------------------ | ----------------------------------------------------------------------------------- | ---------------------- |
 | `packages/engine`              | What a game is ([ADR-0002](0002-games.md)), the random generator, the test harness  | nothing                |
-| `packages/games`               | `mnemo/`, `knockout/` and the list of games                                         | `engine`               |
+| `packages/games`               | `mnemo/`, `knockout/` and the list of games                                         | `engine`, `pictures`   |
 | `packages/room`                | The rules of a room, as pure code too ([ADR-0003](0003-rooms-devices-and-seats.md)) | `engine`               |
 | `packages/protocol`            | The messages, as zod schemas ([ADR-0004](0004-live-connection.md))                  | `engine`               |
 | `packages/pictures`            | The decks, their sprites and their credits ([ADR-0006](0006-pictures.md))           | nothing                |
 | `packages/db`, `packages/i18n` | As in the siblings                                                                  | nothing                |
 | `apps/api`, `apps/web`         | Sockets, clocks and storage; screens, with one folder for each game                 | all; `db` only the API |
 
-A lint rule holds the last column: `room` can't import a game, nor a game anything that knows of sockets.
+The last column holds by itself, since a package can only import what it declares. `room` declares the games for its
+tests, and a lint rule keeps them out of the rest of it. `zod` is everywhere, and `engine` also has `@noble/ciphers`.
+Games import `pictures` for the names of the decks and how many pictures each has, which their settings depend on.
 
 ## Options considered
 

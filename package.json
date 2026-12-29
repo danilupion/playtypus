@@ -1,0 +1,48 @@
+{
+  "name": "playtypus",
+  "private": true,
+  "description": "Small games to play together, each on their own device or sharing one",
+  "license": "MIT",
+  "repository": "https://github.com/danilupion/playtypus",
+  "type": "module",
+  "scripts": {
+    "build": "turbo build",
+    "build:check": "turbo build:check",
+    "lint": "turbo lint && oxlint --disable-nested-config --max-warnings 0 . && pnpm lint:md",
+    "lint:fix": "turbo lint:fix && oxlint --disable-nested-config --fix --max-warnings 0 .",
+    "lint:md": "markdownlint-cli2",
+    "test": "turbo test",
+    "demo": "turbo build --output-logs=errors-only && node packages/games/scripts/demo.js",
+    "format": "prettier --ignore-unknown --write .",
+    "format:check": "prettier --ignore-unknown --check .",
+    "release:note": "changeset add",
+    "release:empty": "changeset add --empty",
+    "release:check": "changeset status --since=origin/main",
+    "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || husky"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@slango.configs/lint-staged": "2.0.11",
+    "@slango.configs/oxlint": "0.1.16",
+    "@slango.configs/prettier": "1.0.38",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "markdownlint-cli2": "0.25.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17"
+  },
+  "engines": {
+    "node": "^26.15.1",
+    "pnpm": "^12.30.1"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.30.1",
+      "onFail": "download"
+    }
+  }
+}

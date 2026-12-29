@@ -1,0 +1,121 @@
+import type { SeatId } from '@playtypus/engine/game';
+import type { AnyTrial, Trial } from '@playtypus/engine/testing/harness';
+
+import { deckIds } from '@playtypus/pictures/decks';
+
+import type {
+  Hand,
+  KnockoutConfig,
+  KnockoutEvent,
+  KnockoutMove,
+  KnockoutState,
+  KnockoutView,
+} from '../knockout/knockout.js';
+import type { MnemoConfig } from '../mnemo/config.js';
+import type { MnemoEvent, MnemoMove, MnemoState, MnemoView } from '../mnemo/mnemo.js';
+
+import { knockout } from '../knockout/knockout.js';
+import { hands } from '../knockout/knockout.js';
+import { cardsOf, limits, mnemoConfig } from '../mnemo/config.js';
+import { mnemo } from '../mnemo/mnemo.js';
+
+const shows = (state: MnemoState, index: number): boolean =>
+  state.cards[index]?.finder !== null ||
+  ('open' in state.phase && state.phase.open.includes(index));
+
+export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEvent> = {
+  game: mnemo,
+
+  config(random) {
+    // Most of what comes out can't be played: that's what the schema is for.
+    for (;;) {
+      const config = mnemoConfig.safeParse({
+        rows: random.int(limits.rows.min, limits.rows.max),
+        columns: random.int(limits.columns.min, limits.columns.max),
+        group: random.int(limits.group.min, limits.group.max),
+        deck: random.pick(deckIds),
+        turnSeconds: random.pick([
+          null,
+          random.int(limits.turnSeconds.min, limits.turnSeconds.max),
+        ]),
+        match: random.pick([
+          { kind: 'rounds', rounds: random.pick([1, 3, 5]), by: random.pick(['rounds', 'points']) },
+          { kind: 'first', wins: random.pick([2, 3]) },
+        ]),
+      });
+      if (config.success) {
+        return config.data;
+      }
+    }
+  },
+
+  /** Three times in four, a card that goes with the one that's open. */
+  move(state, _seat, random) {
+    const open = 'open' in state.phase ? state.phase.open : [];
+    const closed = state.cards.flatMap((_, index) => (shows(state, index) ? [] : [index]));
+    const alike = closed.filter((index) =>
+      open.some((other) => state.cards[other]?.face === state.cards[index]?.face),
+    );
+    return {
+      kind: 'turnOver',
+      card: random.pick(alike.length > 0 && random.int(1, 4) > 1 ? alike : closed),
+    };
+  },
+
+  bound: (config) => cardsOf(config) * 17 * 40,
+
+  /** The cards that are face down, before and after, change places among themselves. */
+  redeal(before, after, _viewer, random) {
+    const hidden = before.cards.flatMap((_, index) =>
+      shows(before, index) || shows(after, index) ? [] : [index],
+    );
+    const faces = random.shuffle(hidden.map((index) => before.cards[index]?.face ?? ''));
+    const dealt = new Map(hidden.map((index, order) => [index, faces[order] ?? '']));
+    return {
+      ...before,
+      cards: before.cards.map((card, index) => ({ ...card, face: dealt.get(index) ?? card.face })),
+    };
+  },
+};
+
+const handsIn = ({ config }: KnockoutState): readonly Hand[] =>
+  config.hands === 'classic' ? hands.slice(0, 3) : hands;
+
+export const knockoutTrial: Trial<
+  KnockoutConfig,
+  KnockoutState,
+  KnockoutMove,
+  KnockoutView,
+  KnockoutEvent
+> = {
+  game: knockout,
+
+  config: (random) => ({
+    hands: random.pick(['classic', 'spock']),
+    meet: random.pick(['together', 'duels']),
+  }),
+
+  move: (state, _seat, random) => ({ kind: 'throw', hand: random.pick(handsIn(state)) }),
+
+  // Sixteen people, one out every five throws at worst, twice over for the best of three.
+  bound: () => 16 * 5 * 3 * 17,
+
+  /** Everybody else's hand could be any other until they're all shown. */
+  redeal(before, after, viewer, random) {
+    if (before.phase.kind !== 'throw' || after.phase.kind !== 'throw') {
+      return before;
+    }
+    const thrown = Object.entries(before.phase.thrown).map(
+      ([seat, hand]): [SeatId, Hand | null] => [
+        seat,
+        hand === null || viewer.seats.includes(seat) ? hand : random.pick(handsIn(before)),
+      ],
+    );
+    return { ...before, phase: { ...before.phase, thrown: Object.fromEntries(thrown) } };
+  },
+
+  otherMove: (move, _seat, after, _viewer, random) =>
+    after.phase.kind === 'throw' ? { ...move, hand: random.pick(handsIn(after)) } : move,
+};
+
+export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial];

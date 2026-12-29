@@ -1,0 +1,699 @@
+import { openRandom, testSeed } from '@playtypus/engine/random';
+import { gameById } from '@playtypus/games/games';
+import { describe, expect, it } from 'vitest';
+
+import type { Command, World } from './happen.js';
+import type { News, Outcome, Room } from './room.js';
+import type { RoomView } from './view.js';
+
+import { connect, disconnect, openRoom, perform, quit, tick, wakeAt } from './happen.js';
+import { limits, reactions, roomSchema, themes } from './room.js';
+import { newsFor, viewFor } from './view.js';
+
+const SECOND = 1_000;
+const MINUTE = 60 * SECOND;
+
+/** A room and a clock that goes only where it's told. */
+class Evening {
+  room: Room;
+  now = 0;
+  news: readonly News[] = [];
+  private messages = 0;
+
+  constructor(host = 'ana-phone') {
+    this.room = openRoom({ code: 'ABCD', name: [1, 2], device: host, game: 'mnemo' }, this.world);
+    this.arrive(host);
+  }
+
+  get world(): World {
+    return { games: gameById, now: this.now, seed: () => testSeed(this.now + 1) };
+  }
+
+  /** To this moment, waking the room whenever it asked to be. */
+  until(moment: number): this {
+    for (
+      let wake = wakeAt(gameById, this.room);
+      wake !== null && wake <= moment;
+      wake = wakeAt(gameById, this.room)
+    ) {
+      this.now = Math.max(this.now, wake);
+      this.take(tick(this.room, this.world));
+    }
+    this.now = moment;
+    return this;
+  }
+
+  wait(time: number): this {
+    return this.until(this.now + time);
+  }
+
+  arrive(device: string, tv = false): string | null {
+    return this.take(connect(this.room, device, { tv }, this.world));
+  }
+
+  drop(device: string): string | null {
+    return this.take(disconnect(this.room, device, this.world));
+  }
+
+  quit(device: string): string | null {
+    return this.take(quit(this.room, device, this.world));
+  }
+
+  ask(device: string, command: Command, id = `m${(this.messages += 1)}`): string | null {
+    return this.take(perform(this.room, device, id, command, this.world));
+  }
+
+  /** Each name on a device; their seats, in order. */
+  sit(device: string, ...names: string[]): string[] {
+    return names.map((name) => {
+      expect(
+        this.ask(device, { kind: 'sit', guest: { id: `guest-${name}`, name, avatar: 1 } }),
+      ).toBeNull();
+      return this.room.seats.at(-1)?.id ?? '';
+    });
+  }
+
+  play(preset: string, game = 'mnemo'): this {
+    const config = gameById(game)?.presets.find(({ id }) => id === preset)?.config;
+    expect(this.ask(this.room.acting, { kind: 'settings', game, config })).toBeNull();
+    expect(this.ask(this.room.acting, { kind: 'start' })).toBeNull();
+    return this;
+  }
+
+  view(device = 'ana-phone'): RoomView {
+    return viewFor(gameById, this.room, device, this.now);
+  }
+
+  get turn(): string | undefined {
+    return this.view().match?.waiting[0];
+  }
+
+  deviceOf(seat = this.turn): string {
+    return this.room.seats.find(({ id }) => id === seat)?.device ?? '';
+  }
+
+  /** The game's own view. */
+  get board(): unknown {
+    return this.view().match?.view;
+  }
+
+  /** Whoever's turn it is turns over a card that's face down. */
+  turnOver(): string | null {
+    const { cards } = this.board as { cards: { face: string | null }[] };
+    const card = cards.findIndex(({ face }) => face === null);
+    return this.ask(this.deviceOf(), {
+      kind: 'move',
+      seat: this.turn ?? '',
+      move: { kind: 'turnOver', card },
+    });
+  }
+
+  private take({ room, news, refused }: Outcome): string | null {
+    this.room = room;
+    this.news = news;
+    return refused;
+  }
+}
+
+/** Ana, who opened the room, Bruno and Carla, each on their own phone. */
+const three = (): Evening => {
+  const evening = new Evening();
+  evening.arrive('bruno-phone');
+  evening.arrive('carla-phone');
+  evening.sit('ana-phone', 'Ana');
+  evening.wait(SECOND).sit('bruno-phone', 'Bruno');
+  evening.wait(SECOND).sit('carla-phone', 'Carla');
+  return evening;
+};
+
+describe('Seats', () => {
+  it('several on a phone, and nobody is told whose device is whose', () => {
+    const evening = new Evening();
+    evening.sit('ana-phone', 'Leo', 'Mia');
+    evening.arrive('bruno-phone');
+    evening.sit('bruno-phone', 'Bruno');
+    const seats = evening
+      .view('bruno-phone')
+      .seats.map(({ name, mine, host, shares }) => [name, mine, host, shares]);
+    expect(seats).toEqual([
+      ['Leo', false, true, 1],
+      ['Mia', false, true, 1],
+      ['Bruno', true, false, null],
+    ]);
+    expect(JSON.stringify(evening.view('bruno-phone'))).not.toMatch(/phone|guest-/);
+  });
+
+  it('nobody has the same avatar as another', () => {
+    const evening = new Evening();
+    evening.sit('ana-phone', ...Array.from({ length: limits.seats }, (_, index) => `N${index}`));
+    expect(new Set(evening.room.seats.map(({ avatar }) => avatar)).size).toBe(limits.seats);
+    const guest = { id: 'one-more', name: 'Late', avatar: 1 };
+    expect(evening.ask('ana-phone', { kind: 'sit', guest })).toBe('full');
+  });
+
+  it('are only for whoever holds them', () => {
+    const evening = three().play('classic');
+    const thief = evening.deviceOf() === 'ana-phone' ? 'bruno-phone' : 'ana-phone';
+    const move = { kind: 'turnOver', card: 0 };
+    expect(evening.ask(thief, { kind: 'move', seat: evening.turn ?? '', move })).toBe(
+      'notYourSeat',
+    );
+    expect(evening.ask(thief, { kind: 'move', seat: 's99', move })).toBe('noSuchSeat');
+    expect(evening.ask('nobody', { kind: 'start' })).toBe('notInTheRoom');
+  });
+
+  it('a TV has none', () => {
+    const evening = three();
+    evening.arrive('tv', true);
+    expect(evening.view().tv).toBe(true);
+    expect(evening.view().watching).toBe(0);
+    const guest = { id: 'telly', name: 'Telly', avatar: 1 };
+    expect(evening.ask('tv', { kind: 'sit', guest })).toBe('tvDoesNotPlay');
+  });
+
+  it('the same guest has one', () => {
+    const evening = three();
+    const guest = { id: 'guest-Ana', name: 'Ana', avatar: 1 };
+    expect(evening.ask('ana-phone', { kind: 'sit', guest })).toBe('alreadyHere');
+  });
+});
+
+describe('Starting', () => {
+  it('says why it can not', () => {
+    const evening = new Evening();
+    evening.sit('ana-phone', 'Ana');
+    expect(evening.view().notYet).toBe('tooFewPlayers');
+    expect(evening.ask('ana-phone', { kind: 'start' })).toBe('tooFewPlayers');
+    evening.sit('ana-phone', 'Leo');
+    expect(evening.view().notYet).toBeNull();
+    const knockout = {
+      kind: 'settings',
+      game: 'knockout',
+      config: { hands: 'classic', meet: 'together' },
+    } as const;
+    expect(evening.ask('ana-phone', knockout)).toBeNull();
+    expect(evening.view().notYet).toBe('oneDeviceEach');
+    expect(evening.ask('ana-phone', { kind: 'start' })).toBe('oneDeviceEach');
+  });
+
+  it('too many for the board, until somebody sits out', () => {
+    const evening = new Evening();
+    const seats = evening.sit('ana-phone', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I');
+    expect(evening.view().notYet).toBe('tooManyPlayers');
+    expect(
+      evening.ask('ana-phone', { kind: 'sitOut', seat: seats[4] ?? '', out: true }),
+    ).toBeNull();
+    evening.play('classic');
+    expect(evening.view().match?.players.map(({ name }) => name)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'F',
+      'G',
+      'H',
+      'I',
+    ]);
+  });
+
+  it('settings that can not be played are refused with the game’s reason', () => {
+    const evening = three();
+    const classic = evening.view().config as object;
+    const set = (config: unknown): string | null =>
+      evening.ask('ana-phone', { kind: 'settings', game: 'mnemo', config });
+    expect(set({ ...classic, group: 4 })).toBe('cardsLeftOver');
+    expect(set({ ...classic, rows: 1_000 })).toBe('tooManyCards');
+    expect(set({ ...classic, deck: 'cars' })).toBe('badSettings');
+    expect(set('nonsense')).toBe('badSettings');
+    expect(evening.ask('ana-phone', { kind: 'settings', game: 'chess', config: {} })).toBe(
+      'noSuchGame',
+    );
+    expect(evening.view().config).toEqual(classic);
+  });
+
+  it('whoever arrives in the middle watches, and plays the next one', () => {
+    const evening = three().play('quick');
+    evening.arrive('dora-phone');
+    expect(evening.view('dora-phone').watching).toBe(1);
+    evening.sit('dora-phone', 'Dora');
+    expect(evening.view().match?.players).toHaveLength(3);
+    expect(evening.ask('ana-phone', { kind: 'start' })).toBe('alreadyPlaying');
+    evening.quit('bruno-phone');
+    evening.quit('carla-phone');
+    expect(evening.view().match?.result).toEqual([['s1'], ['s2', 's3']]);
+    expect(evening.view().match?.players.map(({ name }) => name)).toEqual([
+      'Ana',
+      'Bruno',
+      'Carla',
+    ]);
+    expect(evening.view().seats.map(({ name, wins }) => [name, wins])).toEqual([
+      ['Ana', 1],
+      ['Dora', 0],
+    ]);
+    evening.play('quick');
+    expect(evening.view().match?.players.map(({ name }) => name)).toEqual(['Ana', 'Dora']);
+  });
+});
+
+describe('When someone goes (ADR-0003, line by line)', () => {
+  it('a reload does not show; five seconds do', () => {
+    const evening = three();
+    const away = (): (boolean | undefined)[] => evening.view().seats.map((seat) => seat.away);
+    evening.drop('bruno-phone');
+    evening.wait(4 * SECOND);
+    expect(away()).toEqual([false, false, false]);
+    evening.arrive('bruno-phone');
+    evening.wait(MINUTE);
+    expect(away()).toEqual([false, false, false]);
+    evening.drop('bruno-phone');
+    evening.wait(5 * SECOND);
+    expect(away()).toEqual([false, true, false]);
+  });
+
+  it('their turn, with a clock: it runs out as it would for anyone', () => {
+    const evening = three().play('quick');
+    const [turn, from] = [evening.turn, evening.now];
+    evening.drop(evening.deviceOf());
+    evening.until(from + 10 * SECOND - 1);
+    expect(evening.turn).toBe(turn);
+    evening.until(from + 10 * SECOND);
+    expect(evening.turn).not.toBe(turn);
+  });
+
+  it('their turn, without one: 45 seconds, with a countdown', () => {
+    const evening = three().play('classic');
+    const turn = evening.turn;
+    evening.drop(evening.deviceOf());
+    evening.wait(15 * SECOND);
+    expect(evening.view().match?.skips).toEqual([{ seat: turn, inMs: 30 * SECOND }]);
+    evening.wait(30 * SECOND - 1);
+    expect(evening.turn).toBe(turn);
+    evening.wait(1);
+    expect(evening.turn).not.toBe(turn);
+  });
+
+  it('their turn, without one: the count starts when they go, however long they had been thinking', () => {
+    const evening = three().play('classic');
+    const { turn } = evening;
+    evening.wait(2 * MINUTE);
+    evening.drop(evening.deviceOf());
+    evening.wait(45 * SECOND - 1);
+    expect(evening.turn).toBe(turn);
+    evening.wait(1);
+    expect(evening.turn).not.toBe(turn);
+  });
+
+  it('their turn, without one: the count starts with the turn if they had already gone', () => {
+    const evening = three().play('classic');
+    const second =
+      evening.room.seats[(evening.room.seats.findIndex(({ id }) => id === evening.turn) + 1) % 3];
+    evening.drop(second?.device ?? '');
+    evening.wait(5 * MINUTE);
+    while (evening.turn !== second?.id) {
+      if (evening.turn) {
+        evening.turnOver();
+      }
+      evening.wait(2 * SECOND);
+    }
+    const [skip] = evening.view().match?.skips ?? [];
+    expect(skip?.seat).toBe(second?.id);
+    expect(skip?.inMs).toBeGreaterThan(40 * SECOND);
+  });
+
+  it('the host can skip whoever is away sooner', () => {
+    const evening = three().play('classic');
+    while (evening.deviceOf() === 'ana-phone') {
+      evening.turnOver();
+      evening.wait(2 * SECOND);
+    }
+    const seat = evening.turn ?? '';
+    evening.drop(evening.deviceOf());
+    evening.wait(SECOND);
+    expect(evening.ask('ana-phone', { kind: 'skip', seat })).toBe('tooSoon');
+    evening.wait(4 * SECOND);
+    expect(evening.ask('ana-phone', { kind: 'skip', seat })).toBeNull();
+    expect(evening.turn).not.toBe(seat);
+    expect(evening.ask('ana-phone', { kind: 'skip', seat })).toBe('notTheirTurn');
+  });
+
+  it('two turns missed in a row: skipped at once, until they return', () => {
+    const evening = three().play('classic');
+    const gone = evening.turn ?? '';
+    const device = evening.deviceOf();
+    evening.drop(device);
+    /** Everyone else plays until it's their turn; how long it lasts. */
+    const theirTurn = (): number => {
+      for (let step = 0; step < 500; step += 1) {
+        if (evening.turn === gone) {
+          const from = evening.now;
+          while (evening.turn === gone) {
+            evening.wait(SECOND);
+          }
+          return evening.now - from;
+        }
+        if (evening.turn) {
+          evening.turnOver();
+        }
+        evening.wait(SECOND);
+      }
+      return 0;
+    };
+    expect(theirTurn()).toBe(45 * SECOND);
+    expect(theirTurn()).toBeGreaterThan(40 * SECOND);
+    expect(evening.room.playing?.missed[gone]).toBe(2);
+    // From here on their turn never lasts long enough to be seen.
+    expect(theirTurn()).toBe(0);
+    evening.arrive(device);
+    expect(evening.room.playing?.missed[gone]).toBe(0);
+  });
+
+  it('present, but not playing: nobody is forced; after 45 seconds the host can hurry them', () => {
+    const evening = three().play('classic');
+    while (evening.deviceOf() === 'ana-phone') {
+      evening.turnOver();
+      evening.wait(2 * SECOND);
+    }
+    const seat = evening.turn ?? '';
+    const rest = 45 * SECOND - (evening.now - (evening.room.playing?.asked[seat] ?? 0));
+    evening.wait(rest - 1);
+    expect(evening.ask('ana-phone', { kind: 'nudge', seat })).toBe('tooSoon');
+    expect(evening.ask('ana-phone', { kind: 'skip', seat })).toBe('tooSoon');
+    evening.wait(10 * MINUTE);
+    expect(evening.turn).toBe(seat);
+    expect(evening.ask('ana-phone', { kind: 'nudge', seat })).toBeNull();
+    expect(evening.news).toEqual([{ kind: 'nudge', seat }]);
+    expect(evening.ask('ana-phone', { kind: 'skip', seat })).toBeNull();
+    expect(evening.turn).not.toBe(seat);
+    expect(evening.room.playing?.missed[seat] ?? 0).toBe(0);
+  });
+
+  it('simultaneous moves: in Knockout, not throwing loses the throw', () => {
+    const evening = three().play('classic', 'knockout');
+    evening.drop('carla-phone');
+    for (const [device, seat] of [
+      ['ana-phone', 's1'],
+      ['bruno-phone', 's2'],
+    ] as const) {
+      expect(
+        evening.ask(device, { kind: 'move', seat, move: { kind: 'throw', hand: 'rock' } }),
+      ).toBeNull();
+    }
+    expect((evening.board as { out: unknown }).out).toEqual([]);
+    evening.wait(10 * SECOND);
+    expect((evening.board as { out: unknown }).out).toEqual([['s3']]);
+  });
+
+  it('they leave, or are removed: the game goes on, or ends if too few are left', () => {
+    const evening = three().play('classic');
+    evening.quit('bruno-phone');
+    expect(evening.view().match?.result).toBeNull();
+    expect(evening.view().seats.map(({ name }) => name)).toEqual(['Ana', 'Carla']);
+    expect(evening.ask('ana-phone', { kind: 'remove', seat: 's3' })).toBeNull();
+    expect(evening.news.at(-1)).toEqual({ kind: 'removed', device: 'carla-phone' });
+    expect(evening.view().match?.result).toEqual([['s1'], ['s2', 's3']]);
+    expect(evening.arrive('carla-phone')).toBe('removed');
+    expect(evening.arrive('bruno-phone')).toBeNull();
+  });
+
+  it('they never come back: the seat waits for the match to end, and in the lobby it is free after ten minutes', () => {
+    const evening = three();
+    evening.drop('carla-phone');
+    evening.wait(10 * MINUTE - 1);
+    expect(evening.view().seats).toHaveLength(3);
+    evening.wait(1);
+    expect(evening.view().seats).toHaveLength(2);
+
+    const playing = three().play('classic');
+    playing.drop('carla-phone');
+    playing.wait(20 * MINUTE);
+    expect(playing.view().seats).toHaveLength(3);
+    expect(playing.ask('ana-phone', { kind: 'toLobby' })).toBeNull();
+    expect(playing.wait(1).view().seats).toHaveLength(2);
+  });
+
+  it('another phone: they ask for the seat and the host gives it, or does not', () => {
+    const evening = three().play('classic');
+    evening.arrive('carla-tablet');
+    const claim = { kind: 'claim', seat: 's3' } as const;
+    expect(evening.ask('carla-tablet', claim)).toBe('theyAreHere');
+    evening.drop('carla-phone');
+    evening.wait(5 * SECOND);
+    expect(evening.ask('carla-tablet', claim)).toBeNull();
+    expect(evening.view('carla-tablet').asking).toBe('s3');
+    expect(evening.view('bruno-phone').claims).toEqual([]);
+    expect(evening.view('ana-phone').claims).toEqual(['s3']);
+    expect(evening.ask('bruno-phone', { kind: 'answer', seat: 's3', give: true })).toBe(
+      'onlyTheHost',
+    );
+    expect(evening.ask('ana-phone', { kind: 'answer', seat: 's3', give: false })).toBeNull();
+    expect(evening.view('carla-tablet').asking).toBeNull();
+    evening.ask('carla-tablet', claim);
+    expect(evening.ask('ana-phone', { kind: 'answer', seat: 's3', give: true })).toBeNull();
+    expect(evening.view('carla-tablet').seats.map(({ mine, away }) => [mine, away])[2]).toEqual([
+      true,
+      false,
+    ]);
+    evening.arrive('carla-phone');
+    expect(evening.view('carla-phone').seats.some(({ mine }) => mine)).toBe(false);
+  });
+
+  it('another phone: nobody can take the seat of someone who has come back', () => {
+    const evening = three();
+    evening.arrive('thief');
+    evening.drop('carla-phone');
+    evening.wait(5 * SECOND);
+    evening.ask('thief', { kind: 'claim', seat: 's3' });
+    evening.arrive('carla-phone');
+    expect(evening.view().claims).toEqual([]);
+    expect(evening.ask('ana-phone', { kind: 'answer', seat: 's3', give: true })).toBe(
+      'nobodyAsked',
+    );
+  });
+
+  it('everyone is away: the match waits, its clock too, and goes on with the first one back', () => {
+    const evening = three().play('quick');
+    const turn = evening.turn;
+    evening.arrive('watcher');
+    for (const device of ['ana-phone', 'bruno-phone', 'carla-phone']) {
+      evening.drop(device);
+    }
+    evening.wait(5 * SECOND);
+    expect(evening.view().match).toMatchObject({ running: false, clock: 5 * SECOND });
+    evening.wait(8 * MINUTE);
+    expect(evening.turn).toBe(turn);
+    expect(evening.view().match).toMatchObject({ running: false, clock: 5 * SECOND });
+    evening.arrive('bruno-phone');
+    evening.wait(5 * SECOND - 1);
+    expect(evening.turn).toBe(turn);
+    evening.wait(1);
+    expect(evening.turn).not.toBe(turn);
+  });
+
+  it('a shared phone is one device: if it goes, everyone on it is away', () => {
+    const evening = new Evening();
+    evening.sit('ana-phone', 'Ana');
+    evening.arrive('kids-tablet');
+    evening.sit('kids-tablet', 'Leo', 'Mia');
+    evening.drop('kids-tablet');
+    evening.wait(5 * SECOND);
+    expect(evening.view().seats.map(({ away }) => away)).toEqual([false, true, true]);
+  });
+});
+
+describe('The host', () => {
+  it('after a minute, whoever has been there longest stands in, until they return', () => {
+    const evening = three();
+    evening.drop('ana-phone');
+    evening.wait(MINUTE - 1);
+    expect(evening.view('bruno-phone').hosting).toBe(false);
+    evening.wait(1);
+    expect(evening.view('bruno-phone').hosting).toBe(true);
+    expect(evening.view('carla-phone').hosting).toBe(false);
+    expect(evening.ask('bruno-phone', { kind: 'lock', locked: true })).toBeNull();
+    expect(evening.ask('bruno-phone', { kind: 'remove', seat: 's1' })).toBe('theHost');
+    evening.arrive('ana-phone');
+    expect(evening.view('ana-phone').hosting).toBe(true);
+    expect(evening.view('bruno-phone').hosting).toBe(false);
+  });
+
+  it('a stand-in who reloads is still the stand-in', () => {
+    const evening = three();
+    evening.drop('ana-phone');
+    evening.wait(2 * MINUTE);
+    evening.drop('bruno-phone');
+    evening.wait(2 * SECOND);
+    evening.arrive('bruno-phone');
+    expect(evening.view('bruno-phone').hosting).toBe(true);
+    evening.drop('bruno-phone');
+    evening.wait(5 * SECOND);
+    expect(evening.view('carla-phone').hosting).toBe(true);
+  });
+
+  it('after half an hour, or if they leave, it stays with the stand-in', () => {
+    const late = three();
+    late.drop('ana-phone');
+    late.wait(30 * MINUTE);
+    late.arrive('ana-phone');
+    expect(late.view('ana-phone').hosting).toBe(false);
+    expect(late.view('bruno-phone').hosting).toBe(true);
+
+    const gone = three();
+    gone.quit('ana-phone');
+    expect(gone.view('bruno-phone').hosting).toBe(true);
+    gone.arrive('ana-phone');
+    gone.sit('ana-phone', 'Ana');
+    expect(gone.view('ana-phone').hosting).toBe(false);
+  });
+
+  it('alone has the room’s switches', () => {
+    const evening = three();
+    for (const command of [
+      { kind: 'theme', theme: 'pool' },
+      { kind: 'list', listed: true },
+      { kind: 'lock', locked: true },
+    ] as const) {
+      expect(evening.ask('bruno-phone', command)).toBe('onlyTheHost');
+      expect(evening.ask('ana-phone', command)).toBeNull();
+    }
+    expect(evening.view()).toMatchObject({ theme: 'pool', listed: true, locked: true });
+    expect(evening.arrive('stranger')).toBe('locked');
+    evening.drop('carla-phone');
+    expect(evening.arrive('carla-phone')).toBeNull();
+  });
+});
+
+describe('Connections', () => {
+  it('two tabs are one device, there while either is', () => {
+    const evening = three();
+    evening.arrive('bruno-phone');
+    evening.drop('bruno-phone');
+    evening.wait(MINUTE);
+    expect(evening.view().seats[1]?.away).toBe(false);
+    evening.drop('bruno-phone');
+    evening.wait(5 * SECOND);
+    expect(evening.view().seats[1]?.away).toBe(true);
+  });
+
+  it('a message that comes twice does nothing twice, and gets the same answer', () => {
+    const evening = three().play('classic');
+    const command = {
+      kind: 'move',
+      seat: evening.turn ?? '',
+      move: { kind: 'turnOver', card: 3 },
+    } as const;
+    const device = evening.deviceOf();
+    expect(evening.ask(device, command, 'once')).toBeNull();
+    const { room } = evening;
+    expect(evening.ask(device, command, 'once')).toBeNull();
+    expect(evening.room).toEqual(room);
+    expect(evening.news).toEqual([]);
+    expect(evening.ask(device, command, 'again')).toBe('notThatCard');
+    expect(evening.ask(device, command, 'again')).toBe('notThatCard');
+  });
+
+  it('a move that comes too late is late, even if nobody woke the room', () => {
+    const evening = three().play('quick');
+    const [seat, device] = [evening.turn ?? '', evening.deviceOf()];
+    evening.now += 10 * SECOND + 5;
+    expect(evening.ask(device, { kind: 'move', seat, move: { kind: 'turnOver', card: 0 } })).toBe(
+      'notYourTurn',
+    );
+    expect(evening.turn).not.toBe(seat);
+  });
+});
+
+it(
+  'Whatever happens, a room settles, can be saved, and tells nobody an id',
+  { timeout: 60_000 },
+  () => {
+    const devices = ['phone-1', 'phone-2', 'phone-3', 'phone-4', 'phone-5'];
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 150; seed += 1) {
+      const random = openRandom(testSeed(seed));
+      const evening = new Evening('phone-1');
+      for (let step = 0; step < 200; step += 1) {
+        const device = random.pick(devices);
+        const seats = evening.room.seats;
+        const seat = random.pick(['none', ...seats.map(({ id }) => id)]);
+        const game = random.pick(['mnemo', 'knockout']);
+        const name = `guest-${random.int(1, 9)}`;
+        const commands: readonly Command[] = [
+          {
+            kind: 'sit',
+            guest: { id: name, name: `N${name.slice(-1)}`, avatar: random.int(1, limits.avatars) },
+          },
+          { kind: 'stand', seat },
+          { kind: 'sitOut', seat, out: random.int(0, 1) === 1 },
+          { kind: 'react', seat, reaction: random.pick(reactions) },
+          { kind: 'claim', seat },
+          { kind: 'answer', seat, give: random.int(0, 1) === 1 },
+          { kind: 'settings', game, config: random.pick(gameById(game)?.presets ?? []).config },
+          { kind: 'start' },
+          { kind: 'toLobby' },
+          { kind: 'skip', seat },
+          { kind: 'nudge', seat },
+          { kind: 'remove', seat },
+          { kind: 'theme', theme: random.pick(themes) },
+        ];
+        const { waiting = [] } = evening.view().match ?? {};
+        const what = random.int(1, 20);
+        let refused: string | null = null;
+        if (what <= 3) {
+          refused = evening.arrive(device, random.int(1, 9) === 1);
+        } else if (what <= 5) {
+          evening.drop(device);
+        } else if (what === 6 && random.int(1, 5) === 1) {
+          evening.quit(device);
+        } else if (what <= 12 && waiting.length > 0) {
+          const move =
+            evening.view().match?.game === 'mnemo'
+              ? { kind: 'turnOver', card: random.int(0, 59) }
+              : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
+          const next = random.pick(waiting);
+          refused = evening.ask(evening.deviceOf(next), { kind: 'move', seat: next, move });
+        } else {
+          const command = random.pick(commands);
+          // Leaving, removing and stopping would end every match before it began.
+          if (!['stand', 'remove', 'toLobby'].includes(command.kind) || random.int(1, 8) === 1) {
+            refused = evening.ask(random.int(0, 1) === 1 ? evening.room.acting : device, command);
+          }
+        }
+        seen.add(refused ?? 'done');
+
+        for (const each of devices) {
+          const told = JSON.stringify([
+            evening.view(each),
+            newsFor(gameById, evening.room, each, evening.news).filter(
+              ({ kind }) => kind !== 'removed',
+            ),
+          ]);
+          expect(told).not.toMatch(/phone-|guest-/);
+        }
+        evening.wait(random.pick([0, 100, SECOND, 3 * SECOND, 10 * SECOND, MINUTE, 12 * MINUTE]));
+        const wake = wakeAt(gameById, evening.room);
+        expect(wake === null || wake > evening.now).toBe(true);
+        expect(roomSchema.parse(JSON.parse(JSON.stringify(evening.room)))).toEqual(evening.room);
+        // Somebody who's there can always play on: nobody waits for ever.
+        const { match } = evening.view();
+        if (match && !match.result && match.running) {
+          const someoneIsHere = match.waiting.some(
+            (id) => evening.view().seats.find((one) => one.id === id)?.away === false,
+          );
+          expect(someoneIsHere || wake !== null).toBe(true);
+        }
+      }
+    }
+    // It has been everywhere, more or less.
+    expect([...seen]).toEqual(
+      expect.arrayContaining([
+        'done',
+        'removed',
+        'onlyTheHost',
+        'tooSoon',
+        'theyAreHere',
+        'notThatCard',
+        'alreadyPlaying',
+      ]),
+    );
+  },
+);

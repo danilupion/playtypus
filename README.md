@@ -1,0 +1,56 @@
+# Playtypus
+
+Small games to play together: everyone on their own phone, several sharing one, or all in front of a TV. Open a room,
+show its QR code, play.
+
+- **Mnemo**, a memory game with as many settings as you can bear.
+- **Knockout**, rock-paper-scissors for up to sixteen, with or without lizard and Spock.
+
+It's being built: for now there are the rules and their tests, and nothing to look at yet.
+
+- What it is and what it must respect: [docs/BRIEF.md](docs/BRIEF.md)
+- Milestones and where it stands: [docs/PLAN.md](docs/PLAN.md)
+- Decisions: [docs/adr/](docs/adr/)
+
+## Development
+
+Node 26 (`.nvmrc`) and pnpm 12.
+
+```bash
+pnpm install
+pnpm build && pnpm test
+pnpm demo          # a match of each game between random players, in the terminal
+```
+
+| Command                                         | What it does                                |
+| ----------------------------------------------- | ------------------------------------------- |
+| `pnpm build` · `pnpm build:check` · `pnpm test` | Build · type check · unit tests             |
+| `pnpm lint` · `pnpm format`                     | oxlint (type-aware) and Markdown · Prettier |
+| `pnpm release:note`                             | A note of what a change brings, for release |
+
+Packages use each other's builds: after changing one, `pnpm build` before testing another (`pnpm test` does it for you).
+
+## Adding a game
+
+A game is data and pure functions: no clock, no chance and no network of its own. See
+[ADR-0002](docs/adr/0002-games.md).
+
+1. Write it in `packages/games/src/<game>/`, as a `Game` of `@playtypus/engine/game`.
+2. Add it to the list in `packages/games/src/games.ts`.
+3. Say how to try it in `packages/games/src/testing/trials.ts`: any settings, any move, and what a player can't see.
+
+The tests then play hundreds of matches of it, and fail if one doesn't end, can't be saved, or tells somebody what they
+shouldn't know.
+
+## Pictures
+
+They come from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT),
+[Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0) and [game-icons.net](https://game-icons.net) (CC BY
+3.0, by Lorc, Delapouite and Skoll). Each one's author is in `packages/pictures/src/credits.ts`, and the licences in
+`packages/pictures/licences/`.
+
+Rock-paper-scissors-lizard-Spock was invented by Sam Kass and Karen Bryla.
+
+## License
+
+MIT for the code.

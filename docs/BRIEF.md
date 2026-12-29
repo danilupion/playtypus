@@ -107,7 +107,9 @@ seconds pass. Last one standing wins. The host chooses two things:
     than they beat is out. The last two play the best of three. The usual rule, where all three hands on the table is a
     draw, doesn't work in a crowd: in a simulation 16 players needed 232 throws on average, and with this one, 5.
   - **Duels.** Everyone left is paired, and each pair plays the best of three. With an odd number, one goes through.
-    Five draws in a row and a coin decides.
+    Those who lose in the same round share a place.
+
+Either way, after five draws in a row chance decides.
 
 Moves are secret and simultaneous, players drop out, and several duels run at once: nothing Mnemo does. Secret moves
 also rule out passing one phone around.

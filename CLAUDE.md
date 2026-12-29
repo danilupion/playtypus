@@ -1,0 +1,40 @@
+# CLAUDE.md
+
+Small games to play together, each on their own device or sharing one. Every game is a plug-in to one platform of rooms,
+seats and reconnection.
+
+- Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 games, 0003
+  rooms and seats, 0004 live connection, 0005 saving and running, 0006 pictures, 0007 themes)
+
+## Non-negotiables
+
+- **This repository is public: nothing about the operator's infrastructure goes in it**, in files, comments or commit
+  messages: no cluster, host or registry names, addresses, or where the deployment's configuration lives.
+- **The server knows, the browser is told.** Only a game's `view` and `seen`, and the room's `viewFor` and `newsFor`,
+  leave the server. Nothing else of a state does, not even an id that could be matched later.
+- **Games and rooms are pure.** Time, chance and the outside world come in as arguments; the linter refuses the rest.
+  States are plain JSON and never changed in place.
+- **Every game passes the harness** (`packages/engine/src/testing/harness.ts`): it ends, it can be saved, the same seed
+  is the same match, and it tells nobody what they shouldn't know. A new secret needs its line in the game's `redeal`.
+- **A saved match keeps its meaning.** If `packages/games/saved/` changes, the game's `version` goes up.
+- **Losing the connection is normal.** ADR-0003's table says what happens to whoever goes, and each line has its test.
+- **Little about people:** a nickname and an avatar. No accounts, no chat, nothing from third parties in the browser.
+- **Every picture has an author and a licence** in `packages/pictures`.
+- **Git:** no commit, push or branch operations without explicit permission.
+
+## Layout
+
+- `packages/engine`: what a game is (`game.ts`), a match of one (`match.ts`), chance that can be saved (`random.ts`),
+  and the harness
+- `packages/games`: `mnemo/`, `knockout/`, the list of them (`games.ts`) and how to try each (`testing/trials.ts`)
+- `packages/room`: `room.ts` (what a room is, and its times), `happen.ts` (what can happen to it), `playing.ts` (its
+  match, and time going by), `view.ts` (what each device gets)
+- `packages/pictures`: the decks, their credits, and a sprite of each made in the build
+
+## Conventions
+
+- TypeScript 7 strict via `@slango.configs/*`, ESM, no `any`. Tests next to the code as `*.spec.ts`.
+- Dependencies: latest stable only, exact versions; pnpm's 3-day minimum release age applies.
+- Refusals and reasons are keys (`tooFewPlayers`); the texts, in English and Spanish, are the web app's.
+- A change to a package needs a changeset (`pnpm release:note`).
+- Markdown lines under 120 characters.

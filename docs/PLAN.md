@@ -3,7 +3,7 @@
 | Milestone      | State            |
 | -------------- | ---------------- |
 | M1 Design      | done, 2026-12-29 |
-| M2 Foundations | in progress      |
+| M2 Foundations | done, 2026-12-29 |
 | M3 Playable    | not started      |
 | M4 Live        | not started      |
 | M5 Crazy       | not started      |
@@ -34,6 +34,16 @@ Everything that can be pure, played by tests alone.
 combination with its reason. **Demo:** a match of each game between random players, printed in the terminal.
 
 `room` moves here from M3: it's as pure as the games, and M3 is then only the shell around it.
+
+**Done:** `pnpm demo` plays both games in the terminal, and `pnpm demo 7` always the same match.
+
+- Both games pass the harness: every preset, and 240 random settings each, with people leaving, skipped and late. Given
+  games that tell a secret on purpose, the harness notices all four.
+- ADR-0003's table has a test for each line. Another one lets anything happen to 150 rooms, in any order, 200 times
+  each: they never get stuck, and nobody is told the id of a device or a guest.
+- Decided on the way: in Knockout, five draws in a row leave it to chance with everyone together too, and those who lose
+  in the same round of duels share a place. A stand-in can't remove the host.
+- A room that wakes up after a restart isn't here yet: it's in M3, with the API that saves it.
 
 ## M3 Playable
 
