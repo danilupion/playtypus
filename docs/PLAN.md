@@ -1,0 +1,103 @@
+# Plan
+
+| Milestone      | State            |
+| -------------- | ---------------- |
+| M1 Design      | done, 2026-12-29 |
+| M2 Foundations | in progress      |
+| M3 Playable    | not started      |
+| M4 Live        | not started      |
+| M5 Crazy       | not started      |
+| M6 TV          | not started      |
+
+Each milestone ends with its checks passing and a short demo note here.
+
+## M1 Design
+
+- [Brief](BRIEF.md), this plan, and ADRs [0001](adr/0001-stack.md) to [0007](adr/0007-themes.md).
+- Mock-ups: the room and a Mnemo board on a phone, and the board on a TV. Two rounds: the sticker album chosen as the
+  look, and the pool as a second theme.
+
+**Done:** the look, the rules, the plan and the ADRs were approved on 2026-12-29.
+
+## M2 Foundations
+
+Everything that can be pure, played by tests alone.
+
+- The monorepo: tooling, CI, changesets, git hooks.
+- `engine`: what a game is, the generator, and the harness of ADR-0002.
+- `games`: Mnemo with groups of any one size, rounds, points and turn time; Knockout. The classic, plus the presets that
+  only need these: Threes, Quick, Marathon, Clocks.
+- `room`: seats, host, absence, pausing, matches one after another.
+- `pictures`: three decks and the cruel one, with credits.
+
+**Checks:** the harness on both games; the table of absences in ADR-0003, line by line, with a fake clock; every refused
+combination with its reason. **Demo:** a match of each game between random players, printed in the terminal.
+
+`room` moves here from M3: it's as pure as the games, and M3 is then only the shell around it.
+
+## M3 Playable
+
+- The two themes, the sticker album first: tokens, 16 marks, pieces and motion. The QR code, scanned from a real screen.
+- `protocol`, the API with its limits, storage and restarts, and the database.
+- The web app: nickname and avatar, room, settings, public lobby, both games, results and playing again, credits,
+  privacy. In English and Spanish from the first screen.
+- Remote play and pass and play, mixed. Keyboard, screen reader, reduced motion, sounds.
+- A bare page that watches a room without a seat, so that M6 finds the protocol ready.
+
+**Checks:** end to end with several browsers, on a phone's size and a desktop's:
+
+- drop the connection in the middle of a turn, reload, close and reopen: back within 2 seconds, in the same seat;
+- restart the API in the middle of a match, by SIGTERM and by `kill -9`, with a turn's clock running;
+- two players on one device against one on another; the same player in two tabs; the host leaves;
+- a script that reads every message a browser gets, looking for what it shouldn't;
+- axe on every screen in both themes, and a whole match by keyboard;
+- the largest board on 360 × 640.
+
+A load test says how many rooms one process holds; the aim is 500 rooms of four with an answer in under 50 ms for 95 of
+every 100 moves. By hand: a match with VoiceOver, and one between two real phones, one of them locking its screen.
+
+## M4 Live
+
+- Images, charts (`migrations`, `api`, `web`) and the release workflow, as in the sibling projects.
+- The deployment's own configuration, outside this repository.
+- The first release, and then an evening of real games.
+
+**Checks:** a deploy in the middle of a match, timed (aim: under 15 seconds); a WebSocket open for an hour through the
+gateway; a rollback.
+
+## M5 Crazy
+
+In this order, each one released by itself:
+
+1. Mixed groups.
+2. Living board.
+3. Special cards.
+4. Real time.
+5. The presets that combine them.
+
+**Checks:** the harness over every preset and thousands of random settings, since what breaks here is combinations; the
+leak test above all, for peek.
+
+## M6 TV
+
+- `/tv`: its own code and QR, and pairing from the host's phone.
+- The board for the TV and the controller for the phones, in both games and both themes. The QR code stays on the TV
+  during a match.
+- Sound from the TV, and the phones quiet.
+
+**Checks:** a TV and three phones end to end; the TV reloads, or sleeps and wakes; text readable from three metres.
+
+## Risks
+
+| Risk                                                      | What we do                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Combinations of settings that make a dull or endless game | The harness bounds every match; presets are played by people before they get a name        |
+| iOS closes sockets as soon as the screen locks            | Coming back fast is the design, not the exception; tested on a real iPhone in M3           |
+| A restart takes longer than people wait                   | Timed in M4; what's slow (pulling the image, most likely) is known before anyone complains |
+| Real time over a bad connection feels unfair              | Tried between two homes before it gets a preset                                            |
+| Someone opens public rooms to annoy                       | No chat, limits, a host who can remove people, and one switch to close the public lobby    |
+
+## Cut first, if something has to go
+
+The pool, which can follow the first release; rows that shift and the board that turns; steal and reshuffle; Knockout's
+board for the TV; more than two decks.

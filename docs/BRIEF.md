@@ -1,0 +1,149 @@
+# Brief
+
+## What it is
+
+A website where friends play small games together, each on their own device or sharing one. Every game is a plug-in to
+one platform of rooms, seats and reconnection. The first is **Mnemo**, the memory game, plain by default and very
+configurable. It replaces a 2022 proof of concept; only the idea is kept.
+
+The name is **Playtypus**. A studio is called "Playtypus Games": that form is never used, and the look keeps clear of
+theirs.
+
+## Words
+
+| Word   | Meaning                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| Game   | A plug-in: Mnemo, Knockout                                                                             |
+| Room   | Where people meet. It has a code, a host, seats, and a game with its settings. It outlives its matches |
+| Match  | What a room plays in one go, ending in a winner: one or more rounds                                    |
+| Round  | One board dealt and cleared, in Mnemo; one throw by everyone left, in Knockout                         |
+| Device | A browser that has visited, known by a secret cookie                                                   |
+| Guest  | A nickname and an avatar, with a stable id. A device can hold several                                  |
+| Theme  | How a room looks: the sticker album or the pool. It never changes how a game plays                     |
+| Seat   | A guest's place in a match. Whoever is in the room without one is watching                             |
+
+## What it must do
+
+1. **Play without signing up.** A nickname, an avatar, and in. An account could adopt a guest later; none are built now.
+2. **Rooms by link, QR or short code.** Private unless the host lists one in the public lobby, where anyone can join or
+   watch. The host can lock the room, remove someone, skip a turn and change the code.
+3. **Every way of sitting down, mixed in one room.** Each on their own device, several passing one around, or both.
+   Each game says which it supports for the settings chosen, and the lobby offers only those.
+4. **A shared TV** right after the first release: the board on the big screen, phones as controllers. The protocol
+   allows for it from the start.
+5. **Coming back is normal.** A locked phone, a reload or a change of network: back in the seat, with the right state,
+   in a second or two. A deploy doesn't end a game either.
+6. **English and Spanish.** The browser's language by default, with a switch.
+7. **Rooms with a theme,** chosen by the host: the sticker album or the pool.
+8. **Two games at first:** Mnemo, and a tiny one that isn't memory-shaped, Knockout.
+
+## When someone doesn't come back
+
+Decided in [ADR-0003](adr/0003-rooms-devices-and-seats.md); in short:
+
+- Their seat, score and place are theirs until the match ends. Nobody else's game waits long: a turn with a clock runs
+  out, one without is skipped after 45 seconds, and after two in a row their turns are skipped at once until they
+  return.
+- If the host is gone for a minute, another player stands in, and the role goes back when the host does.
+- If everyone goes, the match pauses, clocks included.
+- The same player in two tabs plays in both.
+
+## Mnemo
+
+**The classic** is the default and one tap away: pairs, 5 × 6 cards, turns, no clock, a match plays again. Everything
+else is optional, set by the host, with named presets on top.
+
+| Setting       | Choices                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Group size    | Two to six of a kind, or mixed in one deck                                                     |
+| Board         | 12 to 60 cards, at most 6 columns so that a card is never under 44 px on a 360 px phone        |
+| Players       | 2 to 8                                                                                         |
+| Match         | 1, 3 or 5 rounds, or the first to win 2 or 3; won by rounds or by points                       |
+| Turn time     | None, or 10 to 60 seconds                                                                      |
+| Living board  | Cards swap, rows shift, the board turns, found cards are replaced                              |
+| Special cards | Bomb, joker, peek, steal a group, skip, reshuffle                                              |
+| Real time     | No turns: everyone flips at once, with a cooldown for mistakes. One device each                |
+| Deck          | One set of pictures a match, among them a cruel one: 24 clocks that differ only by their hands |
+
+- **Mixed groups tell you how many to find.** In a deck with 2 foxes, 3 frogs and 4 owls, every owl has four dots in a
+  corner.
+- **The living board is an option, off by default.** Every few turns, between turns, two cards that are face down change
+  places, or a row shifts. Everyone sees them move, slowly and still face down, and it's also said in words ("C4 and E1
+  swapped"): whoever pays attention still knows where the fox is. The reshuffle card is the one-off version of it.
+- **Special cards are hidden on the board among the others,** and work when someone turns them over. Nobody holds one.
+  - **Bomb:** your turn ends, and the last group you found is turned face down again.
+  - **Joker:** completes the group of the card it's turned over with, and the whole group is yours.
+  - **Peek:** choose two cards that only you see for three seconds (on a shared phone, while you hold your finger down).
+  - **Steal:** a group another player found becomes yours, and changes to your mark.
+  - **Skip:** the next player loses a turn.
+  - **Reshuffle:** the cards still face down change places.
+- **Presets, to begin with:** Classic; Threes; Quick (12 cards, 10 seconds a turn); Marathon (60 cards); Clocks (the
+  cruel deck); Mixed bag (mixed groups); Earthquake (living board); Minefield (special cards); Frenzy (real time).
+- **The board has the same rows and columns on every screen,** phone or TV. "The one at C4" means the same to everyone,
+  and a row that shifts is the same row.
+- **Impossible or silly settings are refused, with the reason,** by one schema, in the lobby and on the server: fours on
+  30 cards, 30 pairs from a deck of 24 pictures, real time on a shared phone, quarter turns of a board that isn't
+  square.
+- **Found cards stay on the board, face up, marked as their finder's:** with their colour and with their pattern or
+  shape, never by colour alone. The board tells the story of the match.
+- **A turn ends at the first card that doesn't match,** whatever the size of the group.
+- **A point for every card in a group after the first:** a pair 1, a three 2, a four 3. A tied round counts for everyone
+  who tied. A match goes to whoever wins most rounds, then to most points, and otherwise it's shared. The first to play
+  is drawn, then moves on one player each round.
+- **In real time everyone sees everything,** and a group goes to whoever turns over its last card, in the order the
+  server hears them. A miss closes your cards and stops you for two seconds. A slow connection does lose close calls.
+- **Everyone sees the same pictures:** never the device's own emoji ([ADR-0006](adr/0006-pictures.md)).
+
+## Knockout
+
+Rock, paper, scissors for 2 to 16 players, each on their own device. Throws are secret until everyone has thrown or 10
+seconds pass. Last one standing wins. The host chooses two things:
+
+- **The hands:** the classic three, or rock, paper, scissors, lizard, Spock, the version by Sam Kass and Karen Bryla
+  that The Big Bang Theory made famous. Each hand beats two and loses to two. They're credited; nothing of the show's is
+  used.
+- **How everyone meets:**
+  - **All at once,** the default. Everyone throws, and your hand meets everyone else's: whoever loses to more people
+    than they beat is out. The last two play the best of three. The usual rule, where all three hands on the table is a
+    draw, doesn't work in a crowd: in a simulation 16 players needed 232 throws on average, and with this one, 5.
+  - **Duels.** Everyone left is paired, and each pair plays the best of three. With an odd number, one goes through.
+    Five draws in a row and a coin decides.
+
+Moves are secret and simultaneous, players drop out, and several duels run at once: nothing Mnemo does. Secret moves
+also rule out passing one phone around.
+
+## The look
+
+- **The sticker album** is the look of the site and the default theme of a room: pink dots, white pages, stickers with a
+  white edge, and a purple platypus with a card in its hand, which is also the site's icon.
+- **The pool** is the second theme: water, tiles, beach towels, and a platypus with goggles seen from above.
+- A theme changes the whole room, on every phone and on the TV, and nothing about the rules
+  ([ADR-0007](adr/0007-themes.md)).
+- **The QR code is always in sight,** in the room and on the TV, during a match too. Tapping it on a phone fills the
+  screen with it. Next to it, the code in letters.
+
+## Strangers will come
+
+- No text chat: six quick reactions instead. Room names are generated ("Sleepy Otter"), never typed.
+- Codes have six characters from 28, without look-alikes or vowels: about 480 million. Ten wrong ones and an address
+  waits ten minutes.
+- What a device can open, join and send is limited ([ADR-0004](adr/0004-live-connection.md)).
+- **What is deleted:** a room 48 hours after the last person leaves it; a guest and its device 90 days after the last
+  visit. There is no other record of who played what.
+
+## What it must respect
+
+- **The server decides.** What a player shouldn't know never reaches their device, and nothing hints at it.
+- **WCAG 2.2 AA:** the whole game by keyboard and by screen reader, never colour alone, reduced motion respected, and
+  sounds that can be muted. A card is announced by its place and what shows ("C4, frog").
+- **No tricks and no trackers:** no ads, no third-party scripts, one necessary cookie for the device and one for the
+  language.
+
+## Not now
+
+Accounts, statistics, chat, a native app, more than two games, more than one server.
+
+## Maybe later
+
+Special cards that are earned and kept; mixed groups without dots, as a gamble; a living board that only says how many
+cards moved; more themes.
