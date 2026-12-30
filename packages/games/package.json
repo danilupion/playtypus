@@ -1,6 +1,6 @@
 {
   "name": "@playtypus/games",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The games, as pure code: Mnemo and Knockout",
   "license": "MIT",
