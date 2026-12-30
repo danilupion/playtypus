@@ -19,7 +19,7 @@ const Privacy = async () => {
   const { OPERATOR_NAME: operator, OPERATOR_EMAIL: email } = process.env;
   const sections = [
     { title: t('what'), items: [t('guest'), t('room')] },
-    { title: t('when'), items: [t('rooms'), t('guests')] },
+    { title: t('when'), items: [t('rooms'), t('guests'), t('copies')] },
     { title: t('cookies'), items: [t('cookie'), t('language')] },
   ];
   return (
@@ -38,6 +38,10 @@ const Privacy = async () => {
       <section className={css({ display: 'grid', gap: '2' })}>
         <h2 className={heading({ size: 'small' })}>{t('never')}</h2>
         <p>{t('neverText')}</p>
+      </section>
+      <section className={css({ display: 'grid', gap: '2' })}>
+        <h2 className={heading({ size: 'small' })}>{t('address')}</h2>
+        <p>{t('addressText')}</p>
       </section>
       {plausibleFrom(process.env) && (
         <section className={css({ display: 'grid', gap: '2' })}>

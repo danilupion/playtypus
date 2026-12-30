@@ -358,6 +358,7 @@ export const es: Messages = {
       title: 'Hay una versión nueva',
       text: 'Recarga la página para seguir donde estabas.',
     },
+    renewing: 'Ya viene. Puede tardar unos segundos…',
     retry: 'Volver a probar',
     goHome: 'Ir al inicio',
   },
@@ -413,16 +414,20 @@ export const es: Messages = {
     when: 'Cuándo se borra',
     rooms: 'Una sala, 48 horas después de que salga la última persona.',
     guests: 'Tus nombres y dibujos, 90 días después de tu última visita.',
+    copies:
+      'Hay copias, por si algo se estropea. Lo que se borra desaparece también de ellas, en unos tres meses.',
     cookies: 'Cookies',
     cookie:
       'Una para reconocer este dispositivo, y que puedas volver a tu sitio. Hace falta para jugar.',
     language: 'Una para recordar el idioma, solo si lo cambias.',
     never: 'Qué no hay',
-    neverText:
-      'Ni cuentas, ni anuncios, ni nada de otras empresas. Tu dirección se usa para frenar a quien prueba demasiados códigos; se queda en la memoria y no se guarda nunca.',
+    neverText: 'Ni cuentas, ni anuncios, ni nada de otras empresas.',
+    address: 'Tu dirección IP',
+    addressText:
+      'El juego la usa para frenar a quien prueba demasiados códigos, y no la guarda. El servidor en el que funciona sí apunta la dirección, el navegador y la página de cada visita, con el código si es una sala, para averiguar qué ha pasado cuando algo falla. Esos apuntes se borran en unos días.',
     visits: 'Cuántas visitas hay',
     visitsText:
-      'Contamos qué páginas se abren y durante cuánto rato, con Plausible, que funciona en nuestro propio servidor, no usa cookies y no guarda nada en tu dispositivo. Antes de contar una sala le quitamos el código, y ni los nombres ni las partidas van con ella. También vemos desde qué web llegas, el tipo de navegador y de dispositivo, y más o menos dónde estás, que sale de tu dirección. La dirección no se guarda: solo sirve para no contar dos veces la misma visita en un día.',
+      'Contamos qué páginas se abren y durante cuánto rato, con Plausible, que funciona en nuestro propio servidor, no usa cookies y no guarda nada en tu dispositivo. Antes de contar una sala le quitamos el código, y ni los nombres ni las partidas van con ella. También vemos desde qué web llegas, el tipo de navegador y de dispositivo, y más o menos dónde estás, que sale de tu dirección. Plausible no guarda la dirección: solo la usa para no contar dos veces la misma visita en un día.',
     who: 'Quién lleva esto',
     contact: 'Escribe a {email}.',
   },

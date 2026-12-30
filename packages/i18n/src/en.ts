@@ -344,6 +344,7 @@ export const en = {
     },
     nonsense: { title: 'Something went wrong', text: 'Try again: your seat is still yours.' },
     reload: { title: 'There’s a new version', text: 'Reload the page to go on where you were.' },
+    renewing: 'Getting it. It may take a few seconds…',
     retry: 'Try again',
     goHome: 'Go home',
   },
@@ -398,16 +399,20 @@ export const en = {
     when: 'When it’s deleted',
     rooms: 'A room, 48 hours after the last person leaves it.',
     guests: 'Your names and pictures, 90 days after your last visit.',
+    copies:
+      'There are copies, in case something breaks. What’s deleted goes from them too, within about three months.',
     cookies: 'Cookies',
     cookie:
       'One to recognise this device, so that you can come back to your seat. It’s needed to play.',
     language: 'One to remember the language, only if you change it.',
     never: 'What there isn’t',
-    neverText:
-      'No accounts, no ads and nothing from other companies. Your address is used to keep out whoever tries too many codes; it stays in memory and is never saved.',
+    neverText: 'No accounts, no ads and nothing from other companies.',
+    address: 'Your IP address',
+    addressText:
+      'The game uses it to keep out whoever tries too many codes, and doesn’t save it. The server it runs on does note the address, the browser and the page of each visit, with the room’s code if it’s a room, to find out what happened when something fails. Those notes are deleted within a few days.',
     visits: 'How many visits there are',
     visitsText:
-      'We count which pages are opened and for how long, with Plausible, which runs on our own server, uses no cookies and keeps nothing on your device. A room’s code is taken out before it’s counted, and no names or games go with it. We also see which site you came from, the kind of browser and device, and roughly where you are, which comes from your address. The address isn’t kept: it’s only used so that the same visit isn’t counted twice in a day.',
+      'We count which pages are opened and for how long, with Plausible, which runs on our own server, uses no cookies and keeps nothing on your device. A room’s code is taken out before it’s counted, and no names or games go with it. We also see which site you came from, the kind of browser and device, and roughly where you are, which comes from your address. Plausible doesn’t keep the address: it only uses it so that the same visit isn’t counted twice in a day.',
     who: 'Who runs this',
     contact: 'Write to {email}.',
   },

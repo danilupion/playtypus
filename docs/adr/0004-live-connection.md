@@ -40,6 +40,9 @@ way to be wrong and a second place to leak. The number says whether the events c
 - **The browser notices** by hearing nothing for 25 seconds (the server speaks at least every 15), and at once when the
   page becomes visible, comes back from the cache or the network changes: it sends `ping` and reconnects if there's no
   `pong` in 1.5 seconds.
+- **A new version of the page:** the server says `reload` to a page that speaks an older protocol, and the page offers to
+  do it. In a release the server is replaced some seconds before the pages, so what comes may be the old page again: once
+  asked, it goes on by itself every 3 seconds, for about a minute.
 - **It retries** at once, then after 0.5, 1, 2, 4 and 8 seconds, each with some randomness, and never gives up while the
   page is visible. After a second it says "Reconnecting"; the board stays on screen.
 - **Moves are safe to resend.** The client keeps each `do` until its `done` arrives and sends it again on reconnecting.
@@ -59,7 +62,8 @@ own clock matters. A turn's deadline has 300 ms of grace on the server, which is
 | Message      | 4 KB; anything larger, or not in the schema, closes the socket                              |
 | Messages     | 10 a second for each connection, in bursts of 20. Reactions, one a second                   |
 | Slow readers | Over 256 KB waiting to be sent, the socket is closed; the client comes back to a fresh view |
-| Connections  | 5 a device, 40 an address, 50 a room                                                        |
+| Connections  | 5 a device, 40 an address, 50 a room, 2,500 on the server                                   |
+| Silence      | 10 seconds to say which room, or the socket is closed                                       |
 | Rooms        | 3 open for each device, 10 an hour for each address, 500 on the server                      |
 | Wrong codes  | 10 in ten minutes for each address. Whoever is already in a room isn't kept out of it       |
 | A room       | 16 seats                                                                                    |
@@ -67,7 +71,8 @@ own clock matters. A turn's deadline has 300 ms of grace on the server, which is
 Codes are drawn from the system's generator: 28 letters and digits, six of them. With 500 rooms open, a guess finds one
 once in about 960,000. Compression is off: it costs memory for each connection, and the messages are small.
 
-The code travels in `join`, never in the socket's address, which ends up in logs. Addresses are kept in memory only.
+The code travels in `join`, never in the socket's address, which ends up in logs. The API keeps
+addresses in memory only; what a gateway writes down of each request is the deployment's, and the privacy page says so.
 
 ### 6. The rest is HTTP
 

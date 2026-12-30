@@ -24,6 +24,7 @@ which is the key to it. The content security policy lets a page talk to nobody b
   off, and the server drops anything else.
 - **The visitor's IP address goes with it,** with the browser's name: Plausible uses them to tell visits apart within a
   day and to guess where they're from, and keeps neither. Never the cookies.
+- **600 an hour from each address** are counted, and no more: anyone can say they've opened a page.
 - **The privacy page says so** where visits are counted, and only there.
 
 ## Options considered

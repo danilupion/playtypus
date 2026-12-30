@@ -1,3 +1,4 @@
+import { createRateLimiter } from '@playtypus/visitors/rate-limit';
 import { globSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -124,6 +125,22 @@ describe('relayEvent', () => {
       'Plausible answered 500 to a visit',
       'Plausible did not answer to a visit',
     ]);
+  });
+
+  it('counts so many from each address, and tells the page the same', async () => {
+    const send = answers();
+    const visits = createRateLimiter({ limit: 2, windowMs: 1000, now: () => 0 });
+    const from = async (address: string) => {
+      const request = post(JSON.stringify(visit()), { 'x-forwarded-for': address });
+      return (await relayEvent(request, PLAUSIBLE, send, visits)).status;
+    };
+    // The same home, which has as many addresses as it wants.
+    for (const address of ['2001:db8:1:2::1', '2001:db8:1:2::2', '2001:db8:1:2::3']) {
+      expect(await from(address)).toBe(202);
+    }
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await from('203.0.113.7')).toBe(202);
+    expect(send).toHaveBeenCalledTimes(3);
   });
 
   it('sends nothing of other sites, what is too long and what is not a visit', async () => {

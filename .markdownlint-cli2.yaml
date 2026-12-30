@@ -9,7 +9,7 @@ config:
     siblings_only: true
   MD033: false
 globs:
-  - '{README,CLAUDE}.md'
+  - '{README,CLAUDE,SECURITY}.md'
   - '{docs,packages}/**/*.md'
 ignores:
   - '**/node_modules/**'

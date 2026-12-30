@@ -92,13 +92,21 @@ gateway; a rollback.
 
 - A match between two browsers: a card turned on one shows on the other in about a tenth of a second.
 - Three restarts of the API in the middle of a match: people were out for 1 to 3 seconds, and came back to the same
-  board. The next release will say how much downloading a new image adds.
+  board.
+- The second release, 0.2.0, in the middle of a match: about 6 seconds, with the new images to download, and the same
+  board. The pages took some 10 seconds more than the server, and until then "Try again" brought the old one again. Now
+  it goes on by itself until the new one comes.
 - The end-to-end tests (all but the restarts, which start an API of their own) pass against the three images, run with a
   read-only disk, no privileges and the charts' memory limits.
 - A room left open for 62 minutes with nobody touching it: one WebSocket all along, never closed.
 - **Visits can be counted** with Plausible, through the site itself and without saying which room
-  ([ADR-0008](adr/0008-statistics.md)). Ready; to check once it's online: that they show in Plausible, with the country.
-- Still to do: a rollback (there must be a second release first), and what a person checks: VoiceOver, two real phones,
+  ([ADR-0008](adr/0008-statistics.md)). Online, and Plausible takes them. To check with a person's visit: that it shows,
+  with the country.
+- **A security review** of the repository, the deployment and the app. What it changed here: a connection that never says
+  which room it wants is closed, there's a limit to how many there are in all, and to how many visits an address can
+  count; the privacy page says what the server's log and the copies keep; in a release, whatever runs dependencies can't
+  write to the repository; and there's a private way to report a problem ([SECURITY.md](../SECURITY.md)).
+- Still to do: a rollback, and what a person checks: VoiceOver, two real phones,
   the QR code from a real screen, and an evening of real games.
 
 ## M5 Crazy

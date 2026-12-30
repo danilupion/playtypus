@@ -1,0 +1,10 @@
+---
+'@playtypus/visitors': minor
+'@playtypus/i18n': minor
+'@playtypus/api': minor
+'@playtypus/web': minor
+---
+
+The privacy page says what the server's own notes and the copies keep. A connection that doesn't say which room it wants
+is closed, there's a limit to how many there are in all, and to how many visits an address can count. "Try again", when
+there's a new version, keeps trying until it's there.

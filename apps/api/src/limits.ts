@@ -1,6 +1,8 @@
 /** How much anybody can do (ADR-0004 §5). */
 export const limits = {
-  connections: { perDevice: 5, perAddress: 40 },
+  connections: { perDevice: 5, perAddress: 40, inAll: 2_500 },
+  /** To say which room, once connected. */
+  joinWithinMs: 10_000,
   /** Messages of a connection: so many at once, and then so many each second. */
   messages: { burst: 20, perSecond: 10 },
   messageBytes: 4 * 1024,

@@ -131,7 +131,8 @@ also rule out passing one phone around.
   waits ten minutes.
 - What a device can open, join and send is limited ([ADR-0004](adr/0004-live-connection.md)).
 - **What is deleted:** a room 48 hours after the last person leaves it; a guest and its device 90 days after the last
-  visit. There is no other record of who played what.
+  visit. There is no other record of who played what, but for the server's copies, for about three months, and its log
+  of requests, for a few days, with each one's address and page. The privacy page says both.
 
 ## What it must respect
 

@@ -1,15 +1,15 @@
 import type { Bye, FromServer } from '@playtypus/protocol/live';
+import type { RateLimiter } from '@playtypus/visitors/rate-limit';
 import type { RawData, WebSocket } from 'ws';
 
 import { readCode } from '@playtypus/protocol/codes';
 import { beats, fromBrowser, PROTOCOL } from '@playtypus/protocol/live';
+import { createBucket } from '@playtypus/visitors/rate-limit';
 
-import type { RateLimiter } from '../rate-limit.js';
 import type { Entry, Hub, Visitor } from '../rooms/hub.js';
 import type { Log } from '../writer.js';
 
 import { limits } from '../limits.js';
-import { createBucket } from '../rate-limit.js';
 import { codeOf } from '../writer.js';
 
 const PING_EVERY_MS = 20_000;
@@ -28,6 +28,10 @@ const BYES: Readonly<Record<string, Bye>> = {
   locked: 'locked',
   full: 'full',
   restarting: 'restarting',
+};
+
+export const closeWith = (socket: WebSocket, why: Bye): void => {
+  socket.close(why === 'restarting' ? RESTARTING : OVER, why);
 };
 
 /** One open page, from its first message to its last (ADR-0004). */
@@ -60,10 +64,15 @@ export const attend = (
     if (!over) {
       over = true;
       say({ kind: 'bye', why });
-      socket.close(why === 'restarting' ? RESTARTING : OVER, why);
+      closeWith(socket, why);
     }
   };
   const visitor: Visitor = { device, say, bye };
+
+  // A page says which room it wants as soon as it's connected. Whatever says nothing isn't one.
+  const silent = setTimeout(() => {
+    bye('nonsense');
+  }, limits.joinWithinMs);
 
   const join = async (typed: string, tv: boolean): Promise<void> => {
     const code = readCode(typed);
@@ -113,6 +122,7 @@ export const attend = (
           bye('nonsense');
         } else {
           joining = true;
+          clearTimeout(silent);
           await join(message.data.code, message.data.tv);
         }
         return;
@@ -174,6 +184,7 @@ export const attend = (
   socket.on('error', () => undefined);
   socket.on('close', () => {
     over = true;
+    clearTimeout(silent);
     clearInterval(pinging);
     clearInterval(speaking);
     if (entry && entry.refused === null) {

@@ -11,6 +11,7 @@ import { css, cx } from 'styled-system/css';
 import type { Live, Seen } from '@/live/connection';
 
 import { gameUi } from '@/games/list';
+import { isRenewing, keepRenewing, renew, renewed } from '@/live/renewal';
 import { useLive } from '@/live/useLive';
 import { useWakeLock } from '@/live/useWakeLock';
 import { play, wakeSounds } from '@/sound/sounds';
@@ -48,6 +49,19 @@ const Middle = ({ children }: { children: ReactNode }) => (
   </main>
 );
 
+/** The new version has been asked for, and it's on its way. */
+const Renewing = () => {
+  const t = useTranslations('live');
+  useEffect(keepRenewing, []);
+  return (
+    <Middle>
+      <Mascot className={css({ w: '40', h: 'auto' })} />
+      <h1 className={heading({ size: 'big' })}>{t('reload.title')}</h1>
+      <p role="status">{t('renewing')}</p>
+    </Middle>
+  );
+};
+
 const Goodbye = ({ why, live }: { why: Exclude<Bye, 'restarting'>; live: Live }) => {
   const t = useTranslations('live');
   return (
@@ -64,7 +78,7 @@ const Goodbye = ({ why, live }: { why: Exclude<Bye, 'restarting'>; live: Live })
             className={button()}
             onClick={() => {
               if (why === 'reload') {
-                location.reload();
+                renew();
               } else {
                 live.start();
               }
@@ -295,13 +309,18 @@ export const RoomScreen = ({ code, tv = false }: { code: string; tv?: boolean })
     }
   }, [now, code, tv, live]);
 
-  return (
-    <Themed theme={bye ? 'album' : (view?.theme ?? 'album')}>
-      {bye && bye !== 'restarting' ? (
-        <Goodbye why={bye} live={live} />
-      ) : (
-        <Inside live={live} seen={seen} tv={tv} />
-      )}
-    </Themed>
-  );
+  const isIn = view !== null;
+  useEffect(() => {
+    if (isIn) {
+      renewed();
+    }
+  }, [isIn]);
+
+  const screen = (): ReactNode => {
+    if (!bye || bye === 'restarting') {
+      return <Inside live={live} seen={seen} tv={tv} />;
+    }
+    return bye === 'reload' && isRenewing() ? <Renewing /> : <Goodbye why={bye} live={live} />;
+  };
+  return <Themed theme={bye ? 'album' : (view?.theme ?? 'album')}>{screen()}</Themed>;
 };

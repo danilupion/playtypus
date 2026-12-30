@@ -59,6 +59,7 @@ Matches last minutes, so an upgrade is written only when it's easy.
 
 - A room nobody is connected to leaves memory after 10 minutes, and the database after 48 hours.
 - Devices and their guests go 90 days after the last visit.
+- A deployment's backups keep all of it for longer. The privacy page says about three months.
 - The API does it every hour. There's one, so it needs no job of its own.
 
 ### 6. Roles

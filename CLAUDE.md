@@ -32,6 +32,7 @@ seats and reconnection.
   match, and time going by), `view.ts` (what each device gets)
 - `packages/pictures`: the decks, the reactions and hands, their credits, and a sprite of each made in the build
 - `packages/protocol`: what the browser and the server say (`live.ts`, `http.ts`), and the rooms' codes
+- `packages/visitors`: telling visitors apart by their address, and how much each may do; for both servers
 - `packages/i18n`: every text, in English (the source) and Spanish; `packages/db`: typed queries
 - `apps/api`: `writer.ts` (one process at a time has the rooms), `rooms/hub.ts` (rooms in memory, saved), `live/`
   (sockets), `devices/` (cookies and guests)

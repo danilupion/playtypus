@@ -150,3 +150,32 @@ test('whoever arrives during a match watches it, and plays the next one', async 
     await expect(board).toHaveCount(0);
   }
 });
+
+test('the new version is asked for once, though the old page comes again for a while', async ({
+  device,
+}) => {
+  const [ana, leo] = [await device(), await device()];
+  await leo.join(await ana.open('Ana'), 'Leo');
+  await ana.start();
+  await expect(ana.board).toBeVisible();
+  const before = await ana.cards();
+  // A release: the server is already the new one, and the next page that's served isn't yet.
+  let opened = 0;
+  await ana.page.routeWebSocket(/\/api\/live$/, (socket) => {
+    opened += 1;
+    if (opened > 2) {
+      socket.connectToServer();
+      return;
+    }
+    socket.onMessage(() => {
+      socket.send(JSON.stringify({ kind: 'bye', why: 'reload' }));
+    });
+  });
+  await ana.page.reload();
+  await ana.page.getByRole('button', { name: 'Try again' }).click();
+  await expect(ana.page.getByText('Getting it.')).toBeVisible();
+  await expect(ana.board).toBeVisible({ timeout: 10_000 });
+  expect(opened).toBe(3);
+  expect(await ana.cards()).toEqual(before);
+  expect(await ana.page.evaluate(() => sessionStorage.length)).toBe(0);
+});

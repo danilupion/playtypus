@@ -4,6 +4,8 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 import cookie from '@fastify/cookie';
 import websocket from '@fastify/websocket';
 import { guestInput } from '@playtypus/protocol/http';
+import { networkOf, visitorAddress } from '@playtypus/visitors/address';
+import { createRateLimiter } from '@playtypus/visitors/rate-limit';
 import Fastify from 'fastify';
 import { z } from 'zod';
 
@@ -12,10 +14,9 @@ import type { Hub } from './rooms/hub.js';
 
 import { deviceCookie } from './devices/cookie.js';
 import { limits } from './limits.js';
-import { attend } from './live/socket.js';
-import { createRateLimiter } from './rate-limit.js';
+import { createDoor } from './live/door.js';
+import { attend, type Caller, closeWith } from './live/socket.js';
 import { parse, Refusal } from './refusal.js';
-import { networkOf, visitorAddress } from './visitor.js';
 import { codeOf } from './writer.js';
 
 export interface AppOptions {
@@ -50,7 +51,7 @@ export const buildApp = async ({
     limit: limits.wrongCodes.count,
     windowMs: limits.wrongCodes.withinMs,
   });
-  const connections = new Map<string, number>();
+  const enter = createDoor(limits.connections);
 
   const refuse = async (
     reply: FastifyReply,
@@ -168,25 +169,7 @@ export const buildApp = async ({
         return { code: await hub.create(device) };
       });
 
-      /** Counts one more connection, of a device or an address, or refuses it. */
-      const admit = (key: string, most: number): boolean => {
-        const count = connections.get(key) ?? 0;
-        if (count >= most) {
-          return false;
-        }
-        connections.set(key, count + 1);
-        return true;
-      };
-      const release = (key: string): void => {
-        const count = (connections.get(key) ?? 1) - 1;
-        if (count === 0) {
-          connections.delete(key);
-        } else {
-          connections.set(key, count);
-        }
-      };
-
-      const callers = new WeakMap<FastifyRequest, { device: string; network: string }>();
+      const callers = new WeakMap<FastifyRequest, Caller>();
       api.get(
         '/live',
         {
@@ -205,24 +188,13 @@ export const buildApp = async ({
             socket.terminate();
             return;
           }
-          const { device, network } = caller;
-          const isIn = [
-            admit(`d ${device}`, limits.connections.perDevice),
-            admit(`a ${network}`, limits.connections.perAddress),
-          ];
-          socket.on('close', () => {
-            if (isIn[0]) {
-              release(`d ${device}`);
-            }
-            if (isIn[1]) {
-              release(`a ${network}`);
-            }
-          });
-          if (isIn.includes(false)) {
-            socket.send(JSON.stringify({ kind: 'bye', why: 'tooMuch' }));
-            socket.close(1000, 'tooMuch');
+          const entered = enter(caller);
+          if (entered.refused !== null) {
+            socket.send(JSON.stringify({ kind: 'bye', why: entered.refused }));
+            closeWith(socket, entered.refused);
             return;
           }
+          socket.on('close', entered.leave);
           attend(socket, caller, { hub, wrongCodes, log: request.log });
         },
       );

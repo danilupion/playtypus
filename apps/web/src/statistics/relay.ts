@@ -1,3 +1,6 @@
+import { networkOf, visitorAddress } from '@playtypus/visitors/address';
+import { createRateLimiter, type RateLimiter } from '@playtypus/visitors/rate-limit';
+
 /** Where Plausible is, as the deployment says. Without it, or with something that makes no sense, nothing is counted. */
 export const plausibleFrom = ({
   PLAUSIBLE_URL: url,
@@ -55,6 +58,10 @@ export const forPlausible = (event: unknown, host: string): object | undefined =
 
 const MAX_BYTES = 8 * 1024;
 const TIMEOUT_MS = 3000;
+/** From each address, in an hour: enough for a classroom behind the same one, and little for whoever makes them up. */
+const VISITS_AN_HOUR = 600;
+
+const perAddress = createRateLimiter({ limit: VISITS_AN_HOUR, windowMs: 60 * 60_000 });
 
 const reply = (status: number): Response =>
   new Response(null, { status, headers: { 'cache-control': 'no-store' } });
@@ -68,6 +75,7 @@ export const relayEvent = async (
   request: Request,
   plausible: string | undefined,
   send: typeof fetch = fetch,
+  visits: RateLimiter = perAddress,
 ): Promise<Response> => {
   if (!plausible) {
     return reply(404);
@@ -83,10 +91,9 @@ export const relayEvent = async (
     return reply(413);
   }
   const event = forPlausible(await request.json().catch(() => undefined), host);
-  // The gateway adds the visitor's at the end; what comes before is anyone's word.
-  const address = headers.get('x-forwarded-for')?.split(',').at(-1)?.trim();
+  const address = visitorAddress(headers.get('x-forwarded-for') ?? undefined, undefined);
   const browser = headers.get('user-agent');
-  if (event && address && browser) {
+  if (event && address && browser && visits.hit(networkOf(address))) {
     try {
       const { ok, status } = await send(`${plausible}/api/event`, {
         method: 'POST',
