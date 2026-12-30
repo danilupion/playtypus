@@ -1,9 +1,11 @@
-// Turns each deck into one image, its pictures side by side in the deck's order: dist/sprites/<deck>.svg.
+// Turns each deck into one image, its pictures side by side in the deck's order: dist/sprites/<deck>.svg. The signs,
+// which aren't cards, go in one of their own.
 // The whole deck is one download, so nothing asked for later says which card is which (ADR-0006).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 import { decks } from '../dist/decks.js';
+import { signs } from '../dist/signs.js';
 
 const require = createRequire(import.meta.url);
 const sets = {
@@ -21,22 +23,35 @@ const unique = (body, place) =>
     .replace(/href="#([^"]+)"/g, `href="#p${place}-$1"`);
 
 mkdirSync(out, { recursive: true });
-for (const deck of Object.values(decks)) {
+const draw = (name, source, ids) => {
   const set = JSON.parse(
-    readFileSync(require.resolve(`@iconify-json/${sets[deck.source]}/icons.json`), 'utf8'),
+    readFileSync(require.resolve(`@iconify-json/${sets[source]}/icons.json`), 'utf8'),
   );
   const size = set.height ?? 16;
-  const pictures = deck.pictures.map(({ id }, place) => {
+  const pictures = ids.map((id, place) => {
     const icon = set.icons[id];
     if (!icon || (icon.width ?? set.width ?? 16) !== size || (icon.height ?? size) !== size) {
-      throw new Error(`${deck.id}: ${id} isn't in ${deck.source}, or isn't a square of ${size}`);
+      throw new Error(`${name}: ${id} isn't in ${source}, or isn't a square of ${size}`);
     }
     return `<svg x="${place * size}" width="${size}" height="${size}">${unique(icon.body, place)}</svg>`;
   });
-  const width = deck.pictures.length * size;
+  const width = ids.length * size;
   writeFileSync(
-    new URL(`${deck.id}.svg`, out),
+    new URL(`${name}.svg`, out),
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
       `viewBox="0 0 ${width} ${size}" width="${width}" height="${size}">${pictures.join('')}</svg>\n`,
   );
+};
+
+for (const deck of Object.values(decks)) {
+  draw(
+    deck.id,
+    deck.source,
+    deck.pictures.map((picture) => picture.id),
+  );
 }
+draw(
+  'signs',
+  'fluent-emoji',
+  signs.map((sign) => sign.picture),
+);

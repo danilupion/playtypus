@@ -3,9 +3,13 @@
   "ui": "tui",
   "agentGuidance": false,
   "tasks": {
+    "dev": {
+      "dependsOn": ["^build"],
+      "persistent": true
+    },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "styled-system/**"]
     },
     "build:check": {
       "dependsOn": ["^build"]
@@ -18,6 +22,59 @@
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "build:watch": {
+      "dependsOn": ["^build"],
+      "persistent": true
+    },
+    "test:db": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ]
+    },
+    "@playtypus/api#test:db": {
+      "dependsOn": ["^build", "@playtypus/db#test:db"],
+      "cache": false,
+      "passThroughEnv": [
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ]
+    },
+    "test:e2e": {
+      "dependsOn": ["^build", "@playtypus/web#build", "@playtypus/api#build"],
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ]
+    },
+    "load": {
+      "dependsOn": ["^build", "@playtypus/web#build", "@playtypus/api#build"],
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ]
+    },
+    "test:e2e:ui": {
+      "dependsOn": ["^build", "@playtypus/web#build", "@playtypus/api#build"],
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "TEST_DATABASE_URL",
+        "TEST_SUPERUSER_DATABASE_URL",
+        "TEST_APP_DATABASE_URL"
+      ],
+      "persistent": true
     }
   }
 }

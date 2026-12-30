@@ -6,7 +6,7 @@ show its QR code, play.
 - **Mnemo**, a memory game with as many settings as you can bear.
 - **Knockout**, rock-paper-scissors for up to sixteen, with or without lizard and Spock.
 
-It's being built: for now there are the rules and their tests, and nothing to look at yet.
+It's being built: both games can be played on your own machine, and there's nowhere online to play them yet.
 
 - What it is and what it must respect: [docs/BRIEF.md](docs/BRIEF.md)
 - Milestones and where it stands: [docs/PLAN.md](docs/PLAN.md)
@@ -14,11 +14,13 @@ It's being built: for now there are the rules and their tests, and nothing to lo
 
 ## Development
 
-Node 26 (`.nvmrc`) and pnpm 12.
+Node 26 (`.nvmrc`), pnpm 12 and Docker, for Postgres.
 
 ```bash
 pnpm install
-pnpm build && pnpm test
+cp .env.example .env
+pnpm db:up && pnpm db:migrate
+pnpm dev           # http://localhost:3000
 pnpm demo          # a match of each game between random players, in the terminal
 ```
 
@@ -26,6 +28,9 @@ pnpm demo          # a match of each game between random players, in the termina
 | ----------------------------------------------- | ------------------------------------------- |
 | `pnpm build` · `pnpm build:check` · `pnpm test` | Build · type check · unit tests             |
 | `pnpm lint` · `pnpm format`                     | oxlint (type-aware) and Markdown · Prettier |
+| `pnpm test:db`                                  | The API and the roles, against Postgres     |
+| `pnpm test:e2e`                                 | The whole app, in Chromium                  |
+| `pnpm load`                                     | 500 rooms playing at once                   |
 | `pnpm release:note`                             | A note of what a change brings, for release |
 
 Packages use each other's builds: after changing one, `pnpm build` before testing another (`pnpm test` does it for you).

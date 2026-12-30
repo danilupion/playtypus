@@ -12,19 +12,20 @@ state every time, and a move must count once however often it's sent.
 
 ### 1. One socket, small messages
 
-A plain WebSocket at `/api/live`, with JSON checked by zod at both ends. `packages/protocol` has every message:
+A plain WebSocket at `/api/live`, with JSON. The server checks with zod everything it's told; the browser checks only
+that it speaks the same version. `packages/protocol` has every message:
 
-| From the browser |                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `join`           | The first message: the room's code, the protocol's version, and whether it's a TV                       |
-| `do`             | An intention, with an `id` of its own: a move for a seat, a setting, ready, start, react, remove, leave |
-| `ping`           | Is anyone there?                                                                                        |
+| From the browser |                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `join`           | The first message: the room's code, the protocol's version, and whether it's a TV                      |
+| `do`             | An intention, with an `id` of its own: sit, a move for a seat, a setting, start, react, remove, leave… |
+| `ping`           | Is anyone there?                                                                                       |
 
 | From the server |                                                                                                         |
 | --------------- | ------------------------------------------------------------------------------------------------------- |
 | `room`          | `epoch`, `seq`, the whole room and match as this device may see them, and the events since the last one |
 | `done`          | The answer to a `do`: accepted, or refused with a reason                                                |
-| `pong`, `bye`   | `bye` says why: removed, room gone, restarting, too fast, reload the page                               |
+| `pong`, `bye`   | `bye` says why: removed, left, locked, full, no such room, restarting, too much, reload the page        |
 
 ### 2. Every update is the whole view
 
@@ -60,7 +61,7 @@ own clock matters. A turn's deadline has 300 ms of grace on the server, which is
 | Slow readers | Over 256 KB waiting to be sent, the socket is closed; the client comes back to a fresh view |
 | Connections  | 5 a device, 40 an address, 50 a room                                                        |
 | Rooms        | 3 open for each device, 10 an hour for each address, 500 on the server                      |
-| Wrong codes  | 10 in ten minutes for each address                                                          |
+| Wrong codes  | 10 in ten minutes for each address. Whoever is already in a room isn't kept out of it       |
 | A room       | 16 seats                                                                                    |
 
 Codes are drawn from the system's generator: 28 letters and digits, six of them. With 500 rooms open, a guess finds one

@@ -4,7 +4,7 @@ import type { Games } from './playing.js';
 import type { News, Room, Theme } from './room.js';
 
 import { clockAt, gameOf, skipAt, whyNotStart } from './playing.js';
-import { isAway, seatsOf } from './room.js';
+import { emptySince, isAway, isPlaying, limits, seatsOf } from './room.js';
 
 /** All that a device gets to know. No device's or guest's id is in it: they're what tells a person apart. */
 export interface RoomView {
@@ -37,6 +37,7 @@ export interface RoomView {
   readonly config: unknown;
   /** Why a match couldn't start now. */
   readonly notYet: string | null;
+  readonly notice: Room['notice'];
   readonly match: {
     readonly game: string;
     readonly players: readonly {
@@ -113,6 +114,7 @@ export const viewFor = (games: Games, room: Room, device: string, now: number): 
     game: room.game,
     config: room.config,
     notYet: whyNotStart(games, room),
+    notice: room.notice,
     match: matchFor(
       games,
       room,
@@ -138,3 +140,30 @@ export const newsFor = (games: Games, room: Room, device: string, news: readonly
       .filter((event) => event !== null);
     return [{ kind: 'game', events }];
   });
+
+/** What the public lobby says of a room that's in it. */
+export interface Listing {
+  readonly code: string;
+  readonly name: readonly [number, number];
+  readonly theme: Theme;
+  readonly game: string;
+  readonly config: unknown;
+  readonly avatars: readonly number[];
+  readonly playing: boolean;
+  readonly full: boolean;
+}
+
+/** Null if it isn't in the lobby, or nobody would find anybody there. */
+export const listingOf = (room: Room): Listing | null =>
+  room.listed && !room.locked && emptySince(room) === null
+    ? {
+        code: room.code,
+        name: room.name,
+        theme: room.theme,
+        game: room.game,
+        config: room.config,
+        avatars: room.seats.map((seat) => seat.avatar),
+        playing: isPlaying(room),
+        full: room.seats.length >= limits.seats,
+      }
+    : null;

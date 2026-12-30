@@ -15,6 +15,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/sprites.js",
+    "build:watch": "tsc --watch -p tsconfig.build.json",
     "build:check": "tsc --noEmit",
     "lint": "oxlint --type-aware --max-warnings 0 .",
     "lint:fix": "oxlint --type-aware --fix --max-warnings 0 .",

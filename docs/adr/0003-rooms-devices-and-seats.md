@@ -24,6 +24,8 @@ A **guest** is a nickname and an avatar with a permanent id, and belongs to a de
 What a device sees follows from the seats it holds: one is remote play, several are pass and play, none is watching. The
 TV is a device without seats that says it's a TV, so that the others can become controllers.
 
+The others never see a guest's id: changing a name or an avatar names the seat, and the server knows whose it is.
+
 ### 2. The room is pure code too
 
 `packages/room` is a function from a room, something that happened and the time, to a room and what to do about it.
@@ -47,6 +49,7 @@ A device is **away** when it has had no connection for 5 seconds, so a reload do
 | **They never come back**         | The seat keeps its score until the match ends, and is free in the lobby after 10 minutes |
 | **Another phone** (no battery)   | They join again with the code and ask for the seat; the host gives it to them            |
 | **Everyone is away**             | The match pauses, its clock included, and goes on when the first one is back             |
+| **The server restarted**         | It waits 10 seconds at most for whoever has to play, and the clock goes on from there    |
 
 A shared phone is one device: if it goes, all its players are away.
 

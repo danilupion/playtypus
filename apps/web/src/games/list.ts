@@ -1,0 +1,16 @@
+import type { Messages } from '@playtypus/i18n/catalog';
+
+import type { GameUi } from './game-ui';
+
+import { knockoutUi } from './knockout/ui';
+import { mnemoUi } from './mnemo/ui';
+
+export type GameId = keyof Messages['games'];
+
+/** Every game there are screens for. The server's list is `packages/games`. */
+const screens: Readonly<Record<GameId, GameUi>> = { mnemo: mnemoUi, knockout: knockoutUi };
+
+export const gameIds = Object.keys(screens) as GameId[];
+
+export const isGame = (id: string): id is GameId => id in screens;
+export const gameUi = (id: string): GameUi => screens[isGame(id) ? id : 'mnemo'];

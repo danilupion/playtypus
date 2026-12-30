@@ -25,6 +25,8 @@ guessable before it's turned over, not even from what the browser downloads. The
   icons on game-icons.net have about 35 authors, whose names must be given and aren't in the iconify package: they're
   taken from the project's own repository, where each author has a folder, and kept in `credits.ts`. A picture without
   one fails the tests.
+- **Reactions, and the hands of Knockout,** are one more sprite, from Fluent Emoji. No set has a hand for the lizard, so
+  it's a lizard.
 - **The platypuses are our own drawings,** one for each theme ([ADR-0007](0007-themes.md)). No set has one.
 
 ## Options considered

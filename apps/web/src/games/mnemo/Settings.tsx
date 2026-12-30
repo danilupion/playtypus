@@ -1,0 +1,148 @@
+import {
+  cardsOf,
+  groupsOf,
+  limits,
+  type MnemoConfig,
+  mnemoConfig,
+  type MnemoReason,
+} from '@playtypus/games/mnemo/config';
+import { deckIds, decks } from '@playtypus/pictures/decks';
+import { useLocale, useTranslations } from 'next-intl';
+import { css } from 'styled-system/css';
+
+import { Choice } from '@/ui/Choice';
+import { CardPicture } from '@/ui/Sprite';
+import { Stepper } from '@/ui/Stepper';
+
+const TURNS = [null, 10, 15, 20, 30, 45, 60] as const;
+const MATCHES = {
+  one: { kind: 'rounds', rounds: 1, by: 'rounds' },
+  three: { kind: 'rounds', rounds: 3, by: 'rounds' },
+  five: { kind: 'rounds', rounds: 5, by: 'rounds' },
+  threePoints: { kind: 'rounds', rounds: 3, by: 'points' },
+  fivePoints: { kind: 'rounds', rounds: 5, by: 'points' },
+  first2: { kind: 'first', wins: 2 },
+  first3: { kind: 'first', wins: 3 },
+} as const satisfies Record<string, MnemoConfig['match']>;
+type MatchId = keyof typeof MATCHES;
+
+const same = (a: MnemoConfig['match'], b: MnemoConfig['match']): boolean =>
+  a.kind === 'first'
+    ? b.kind === 'first' && a.wins === b.wins
+    : b.kind === 'rounds' && a.rounds === b.rounds && (a.rounds === 1 || a.by === b.by);
+
+/** Why these settings can't be played, by the same rules the server has. */
+const whyNot = (config: MnemoConfig): MnemoReason | null => {
+  const read = mnemoConfig.safeParse(config);
+  return read.success ? null : ((read.error.issues[0]?.message ?? 'tooFewCards') as MnemoReason);
+};
+
+export const Settings = ({
+  config,
+  onChange,
+}: {
+  config: MnemoConfig;
+  onChange: (config: MnemoConfig) => void;
+}) => {
+  const t = useTranslations('mnemo.settings');
+  const reasons = useTranslations('mnemo.reasons');
+  const locale = useLocale();
+  const set = (change: Partial<MnemoConfig>): void => {
+    onChange({ ...config, ...change });
+  };
+  const reason = whyNot(config);
+  const matchLabel = (id: MatchId): string => {
+    const match: MnemoConfig['match'] = MATCHES[id];
+    if (match.kind === 'first') {
+      return t('first', { wins: match.wins });
+    }
+    return t(match.by === 'points' ? 'points' : 'rounds', { rounds: match.rounds });
+  };
+  const numbers = Array.from(
+    { length: limits.group.max - limits.group.min + 1 },
+    (_, index) => limits.group.min + index,
+  );
+  return (
+    <>
+      <Choice
+        name="group"
+        legend={t('group')}
+        options={numbers.map((group) => ({ value: String(group), label: group }))}
+        value={String(config.group)}
+        onChange={(group) => {
+          set({ group: Number(group) });
+        }}
+      />
+      <div className={css({ display: 'grid', gap: '2' })}>
+        <Stepper
+          label={t('columns')}
+          value={config.columns}
+          {...limits.columns}
+          onChange={(columns) => {
+            set({ columns });
+          }}
+        />
+        <Stepper
+          label={t('rows')}
+          value={config.rows}
+          {...limits.rows}
+          onChange={(rows) => {
+            set({ rows });
+          }}
+        />
+        <p role="status" className={css({ fontWeight: '800', minH: '2.7em' })}>
+          {reason
+            ? reasons(reason)
+            : t('cards', { cards: cardsOf(config), groups: groupsOf(config) })}
+        </p>
+      </div>
+      <Choice
+        name="deck"
+        legend={t('deck')}
+        options={deckIds.map((id) => ({
+          value: id,
+          label: (
+            <>
+              <CardPicture
+                deck={id}
+                picture={decks[id].pictures[0]?.id ?? ''}
+                className={css({ w: '7' })}
+              />
+              {decks[id].name[locale]}
+            </>
+          ),
+        }))}
+        value={config.deck}
+        onChange={(deck) => {
+          set({ deck });
+        }}
+      />
+      <Choice
+        name="turn"
+        legend={t('turn')}
+        options={TURNS.map((seconds) => ({
+          value: String(seconds),
+          label: seconds === null ? t('noClock') : t('seconds', { seconds }),
+        }))}
+        value={String(config.turnSeconds)}
+        onChange={(seconds) => {
+          set({ turnSeconds: seconds === 'null' ? null : Number(seconds) });
+        }}
+      />
+      <Choice
+        name="match"
+        legend={t('match')}
+        options={(Object.keys(MATCHES) as MatchId[]).map((id) => ({
+          value: id,
+          label: matchLabel(id),
+        }))}
+        value={
+          (Object.keys(MATCHES) as MatchId[]).find((id) => same(MATCHES[id], config.match)) ?? null
+        }
+        onChange={(id) => {
+          set({ match: MATCHES[id] });
+        }}
+      />
+    </>
+  );
+};

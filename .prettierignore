@@ -1,4 +1,6 @@
 pnpm-lock.yaml
+db/schema.sql
+packages/db/src/generated/**
 # Texts of other people's licences, as they publish them
 packages/pictures/licences/*.txt
 # Only the root's own documents: anybody's notes next to them are theirs

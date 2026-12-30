@@ -4,7 +4,7 @@
 | -------------- | ---------------- |
 | M1 Design      | done, 2026-12-29 |
 | M2 Foundations | done, 2026-12-29 |
-| M3 Playable    | not started      |
+| M3 Playable    | done, 2026-12-29 |
 | M4 Live        | not started      |
 | M5 Crazy       | not started      |
 | M6 TV          | not started      |
@@ -66,6 +66,19 @@ combination with its reason. **Demo:** a match of each game between random playe
 A load test says how many rooms one process holds; the aim is 500 rooms of four with an answer in under 50 ms for 95 of
 every 100 moves. By hand: a match with VoiceOver, and one between two real phones, one of them locking its screen.
 
+**Done:** `pnpm dev` and <http://localhost:3000>. A room opens in one tap, and friends come in with its QR code, its
+link or its six letters, on their own phones or sharing one.
+
+- Every check above passes in Chromium, at a phone's size and a computer's: a reload is back in its seat within 2
+  seconds, and a match goes on after the API is stopped or killed, with what was left of the turn's clock.
+- 500 rooms of four, a move every two seconds in each: 95 of every 100 reached all four within 2 ms, with a fifth of a
+  core.
+- Decided on the way: rooms have names ("Sleepy Otter"), the same for everyone, each in their language; the lizard is a
+  lizard, since no set of emoji has the hand; Spanish avoids saying anyone's gender; a phone lying down gets a layout of
+  its own.
+- Left for a person: a match with VoiceOver now; one between two real phones, and the QR code from a real screen, once
+  it's online, since on a developer's machine the API only answers to that machine.
+
 ## M4 Live
 
 - Images, charts (`migrations`, `api`, `web`) and the release workflow, as in the sibling projects.
@@ -102,7 +115,7 @@ leak test above all, for peek.
 | Risk                                                      | What we do                                                                                 |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Combinations of settings that make a dull or endless game | The harness bounds every match; presets are played by people before they get a name        |
-| iOS closes sockets as soon as the screen locks            | Coming back fast is the design, not the exception; tested on a real iPhone in M3           |
+| iOS closes sockets as soon as the screen locks            | Coming back fast is the design, not the exception; tested on a real iPhone in M4           |
 | A restart takes longer than people wait                   | Timed in M4; what's slow (pulling the image, most likely) is known before anyone complains |
 | Real time over a bad connection feels unfair              | Tried between two homes before it gets a preset                                            |
 | Someone opens public rooms to annoy                       | No chat, limits, a host who can remove people, and one switch to close the public lobby    |

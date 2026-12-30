@@ -28,19 +28,21 @@ A folder in `apps/web/src/themes/` with four things, all required by its type:
 | **Pieces:** card back, found card, seat, room backdrop, TV backdrop | Sunburst and a sticker | The card on a towel    |
 | **Its platypus**                                                    | Sitting, with a card   | Swimming, with goggles |
 
-- **Screens and games use the pieces and never ask which theme it is.** A lint rule keeps theme names out of them. The
+- **Screens and games use the pieces and never ask which theme it is.** A test keeps theme names out of them. The
   layout is the same in every theme, so the tests that find a button find it in all of them.
 - **A guest's avatar is a number from 1 to 16.** Each theme draws it its own way: the star of the album is the striped
   towel of the pool. If two people in a room have the same one, the second to arrive gets the next that's free.
 - **The deck isn't part of the theme.** Which pictures are on the cards changes how hard the game is, so it's a setting
   of the game.
-- **A theme has no texts of its own,** except the name of the button that starts a match ("Open the packs", "Dive in").
+- **A theme has no texts of its own,** except the name of the button that starts a match ("Open the packs", "Dive in"),
+  and what each mark is called, for screen readers.
 
 ### 3. How it's built
 
-Panda CSS makes each theme's tokens a block of variables under `data-theme`. The pieces are components, and their
-pictures load only when a room uses them, before the board shows. Every room already sends its settings to every device;
-the theme is one more field, checked against the list of themes. The server knows nothing else about it.
+Panda CSS makes each theme's tokens a block of variables under `data-theme`. The pieces are components; what isn't one
+(the room's cover, what the board lies on, a letter of the code) is a class of the theme's. Their pictures load only
+when a room uses them, before the board shows. Every room already sends its settings to every device; the theme is one
+more field, checked against the list of themes. The server knows nothing else about it.
 
 ### 4. What every theme has to pass
 

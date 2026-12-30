@@ -1,0 +1,136 @@
+import type { MnemoView } from '@playtypus/games/mnemo/mnemo';
+
+import { type DeckId, decks } from '@playtypus/pictures/decks';
+import { useLocale, useTranslations } from 'next-intl';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { css, cx } from 'styled-system/css';
+
+import { sheetOf } from '@/ui/sheets';
+
+import type { MatchProps } from '../game-ui';
+
+import { Card } from './Card';
+import { placeName, step } from './places';
+
+const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
+  const t = useTranslations('mnemo.card');
+  const locale = useLocale();
+  return (index: number): string => {
+    const card = view.cards[index];
+    const place = placeName(index, view.columns);
+    if (!card || card.face === null) {
+      return t('down', { place });
+    }
+    const picture =
+      decks[view.deck as DeckId].pictures.find(({ id }) => id === card.face)?.name[locale] ?? '';
+    const finder = players.find(({ id }) => id === card.finder);
+    return finder ? t('found', { place, picture, name: finder.name }) : t('up', { place, picture });
+  };
+};
+
+/** The cards: a grid that the arrows go round, with one stop for the tab key. */
+export const Board = (props: MatchProps<MnemoView>) => {
+  const { view, players, mine, act } = props;
+  const t = useTranslations('mnemo');
+  const label = useCardLabel(props);
+  const board = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const { rows, columns, phase } = view;
+  const sheet = sheetOf(view.deck);
+  useEffect(() => {
+    // Every picture before the first card turns over. The same sheet whatever the match has, so it gives nothing away.
+    new Image().src = sheet;
+  }, [sheet]);
+
+  const turn = phase.kind === 'turn' && mine.includes(phase.seat) ? phase.seat : null;
+  const open = 'open' in phase ? phase.open : [];
+
+  const go = (event: KeyboardEvent, from: number): void => {
+    const next = step(event.key, from, view);
+    if (next !== null) {
+      event.preventDefault();
+      setAt(next);
+      board.current?.querySelector<HTMLElement>(`[data-place="${next}"]`)?.focus();
+    }
+  };
+
+  return (
+    <div
+      ref={board}
+      role="grid"
+      aria-label={t('board')}
+      aria-rowcount={rows}
+      aria-colcount={columns}
+      style={{
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+        // Neither too wide nor too long for a card, in whatever room there is.
+        width: `min(100cqw, ${(100 * columns) / rows}cqh * 1.02)`,
+        height: `min(100cqh, ${(100 * rows) / columns}cqw * 1.42)`,
+      }}
+      className={css({
+        display: 'grid',
+        gap: 'clamp(4px, 1.3cqmin, 20px)',
+        perspective: '1400px',
+      })}
+    >
+      {Array.from({ length: rows }, (_row, row) => (
+        <div key={row} role="row" className={css({ display: 'contents' })}>
+          {view.cards.slice(row * columns, (row + 1) * columns).map((card, column) => {
+            const index = row * columns + column;
+            const isOpen = open.includes(index);
+            const owner = players.find(({ id }) => id === card.finder) ?? null;
+            const canTurn = turn !== null && card.face === null;
+            return (
+              <div
+                key={column}
+                role="gridcell"
+                className={css({ minW: '0', minH: '0', containerType: 'size' })}
+              >
+                <button
+                  type="button"
+                  data-place={index}
+                  tabIndex={index === at ? 0 : -1}
+                  aria-label={label(index)}
+                  aria-disabled={!canTurn}
+                  onFocus={() => {
+                    setAt(index);
+                  }}
+                  onKeyDown={(event) => {
+                    go(event, index);
+                  }}
+                  onClick={() => {
+                    if (canTurn) {
+                      act(turn, { kind: 'turnOver', card: index });
+                    }
+                  }}
+                  className={cx(
+                    css({
+                      position: 'relative',
+                      display: 'block',
+                      w: 'full',
+                      h: 'full',
+                      borderRadius: 'card',
+                      transition: 'transform 0.2s',
+                      _focusVisible: { zIndex: '4' },
+                    }),
+                    canTurn
+                      ? css({
+                          _active: { transform: 'scale(0.93)' },
+                          _hover: { transform: 'translateY(-2px)' },
+                        })
+                      : css({ cursor: 'default' }),
+                    isOpen && css({ transform: 'scale(1.07) rotate(2deg)', zIndex: '3' }),
+                    isOpen && phase.kind === 'miss' && css({ animation: 'shake 0.4s 0.4s' }),
+                  )}
+                >
+                  <Card deck={view.deck} face={card.face} owner={owner} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+};

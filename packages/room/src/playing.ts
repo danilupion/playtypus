@@ -1,5 +1,5 @@
 import type { AnyGame } from '@playtypus/engine/game';
-import type { Advance } from '@playtypus/engine/match';
+import type { Advance, Match } from '@playtypus/engine/match';
 import type { RandomState } from '@playtypus/engine/random';
 
 import { leaveMatch, resultOf, skipSeat, startMatch, timeoutMatch } from '@playtypus/engine/match';
@@ -8,6 +8,7 @@ import type { Outcome, Playing, Room, Seat } from './room.js';
 
 import { awayFrom, done, isAway, isPlaying, limits, refuse, seatById, times } from './room.js';
 
+export type { Match };
 export type Games = (id: string) => AnyGame | null;
 
 export const gameOf = (games: Games, id: string): AnyGame => {
@@ -92,11 +93,12 @@ export const start = (games: Games, room: Room, seed: RandomState, now: number):
     match: advance.match,
     players: players.map(({ id, name, avatar }) => ({ id, name, avatar })),
     clock: { elapsed: 0, since: now },
+    hold: null,
     asked: {},
     missed: {},
     result: null,
   };
-  return moveOn(games, { ...room, playing }, advance, now, null);
+  return moveOn(games, { ...room, playing, notice: null }, advance, now, null);
 };
 
 /** The seats of this match that somebody still holds. */
@@ -135,7 +137,18 @@ export const leave = (games: Games, room: Room, seat: string, now: number): Outc
   return moveOn(games, room, advance, now, null);
 };
 
-/** Somebody who plays is back: the clock runs again, and nobody pays for the time nobody was there. */
+/** The clock runs again, and nobody pays for the time it didn't. */
+const run = (games: Games, room: InMatch, now: number): InMatch => ({
+  ...room,
+  playing: {
+    ...room.playing,
+    clock: { elapsed: room.playing.clock.elapsed, since: now },
+    hold: null,
+    asked: Object.fromEntries(waiting(games, room.playing).map((seat) => [seat, now])),
+  },
+});
+
+/** Somebody who plays is back. */
 export const resume = (games: Games, room: Room, device: string, now: number): Room => {
   if (!isPlaying(room)) {
     return room;
@@ -144,19 +157,25 @@ export const resume = (games: Games, room: Room, device: string, now: number): R
   if (back.length === 0) {
     return room;
   }
-  const { playing } = room;
-  const stopped = playing.clock.since === null;
-  return {
+  const forgiven: InMatch = {
     ...room,
     playing: {
-      ...playing,
-      clock: stopped ? { elapsed: playing.clock.elapsed, since: now } : playing.clock,
-      asked: stopped
-        ? Object.fromEntries(waiting(games, playing).map((seat) => [seat, now]))
-        : playing.asked,
-      missed: { ...playing.missed, ...Object.fromEntries(back.map((seat) => [seat.id, 0])) },
+      ...room.playing,
+      missed: { ...room.playing.missed, ...Object.fromEntries(back.map((seat) => [seat.id, 0])) },
     },
   };
+  const { clock, hold } = room.playing;
+  if (clock.since !== null) {
+    return forgiven;
+  }
+  const isHere = (id: string): boolean =>
+    room.devices[seatById(room, id)?.device ?? '']?.lostAt === null;
+  return hold && !waiting(games, room.playing).every(isHere)
+    ? {
+        ...forgiven,
+        playing: { ...forgiven.playing, hold: { until: hold.until ?? now + times.hold } },
+      }
+    : run(games, forgiven, now);
 };
 
 /** When a seat that isn't there will be skipped, if it comes to that. A game with a clock looks after itself. */
@@ -186,10 +205,14 @@ export interface Due {
 
 /** What time will do to the match. */
 export const matchDue = (games: Games, room: Room): Due[] => {
-  if (!isPlaying(room) || room.playing.clock.since === null) {
+  if (!isPlaying(room)) {
     return [];
   }
   const { playing } = room;
+  if (playing.clock.since === null) {
+    const until = playing.hold?.until ?? null;
+    return until === null ? [] : [{ at: until, act: (now) => done(run(games, room, now)) }];
+  }
   const { elapsed, since } = playing.clock;
   const game = gameOf(games, playing.match.game);
   const list: Due[] = [];
@@ -197,7 +220,7 @@ export const matchDue = (games: Games, room: Room): Due[] => {
   const deadline = game.deadline(playing.match.state);
   if (deadline !== null) {
     list.push({
-      at: (since ?? 0) + deadline - elapsed,
+      at: since + deadline - elapsed + (waiting(games, playing).length > 0 ? times.grace : 0),
       act: (now) => {
         const late = waiting(games, playing).filter((id) =>
           isAway(room.devices[seatById(room, id)?.device ?? '']),

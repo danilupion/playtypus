@@ -2,71 +2,23 @@ import type { RandomState } from '@playtypus/engine/random';
 
 import { isRefusal } from '@playtypus/engine/game';
 import { playMove } from '@playtypus/engine/match';
-import { z } from 'zod';
 
+import type { Command } from './commands.js';
 import type { Due, Games } from './playing.js';
 import type { Guest, Outcome, Room, Seat } from './room.js';
 
+import { forHosts } from './commands.js';
 import { clockAt, gameOf, leave, matchDue, moveOn, resume, skip, start } from './playing.js';
-import {
-  done,
-  guestSchema,
-  isAway,
-  isPlaying,
-  limits,
-  reactions,
-  refuse,
-  seatById,
-  seatsOf,
-  themes,
-  times,
-} from './room.js';
+import { done, isAway, isPlaying, limits, refuse, seatById, seatsOf, times } from './room.js';
 
 /** Everything a room needs from outside: the games, the time, and chance for a new match. */
 export interface World {
   readonly games: Games;
   readonly now: number;
   readonly seed: () => RandomState;
+  /** A code no other room has. */
+  readonly code: () => string;
 }
-
-const seat = z.string();
-
-/** What a device can ask for. Those of the second half are the host's. */
-export const commandSchema = z.discriminatedUnion('kind', [
-  /** Take a seat for one of the device's guests: whose details aren't the browser's to give. */
-  z.strictObject({ kind: z.literal('sit'), guest: guestSchema }),
-  z.strictObject({ kind: z.literal('stand'), seat }),
-  z.strictObject({ kind: z.literal('sitOut'), seat, out: z.boolean() }),
-  z.strictObject({ kind: z.literal('move'), seat, move: z.unknown() }),
-  z.strictObject({ kind: z.literal('react'), seat, reaction: z.enum(reactions) }),
-  /** Ask for the seat of a device that isn't there: the same person, on another phone. */
-  z.strictObject({ kind: z.literal('claim'), seat }),
-
-  z.strictObject({ kind: z.literal('answer'), seat, give: z.boolean() }),
-  z.strictObject({ kind: z.literal('settings'), game: z.string(), config: z.unknown() }),
-  z.strictObject({ kind: z.literal('start') }),
-  z.strictObject({ kind: z.literal('toLobby') }),
-  z.strictObject({ kind: z.literal('skip'), seat }),
-  z.strictObject({ kind: z.literal('nudge'), seat }),
-  z.strictObject({ kind: z.literal('remove'), seat }),
-  z.strictObject({ kind: z.literal('theme'), theme: z.enum(themes) }),
-  z.strictObject({ kind: z.literal('list'), listed: z.boolean() }),
-  z.strictObject({ kind: z.literal('lock'), locked: z.boolean() }),
-]);
-export type Command = z.infer<typeof commandSchema>;
-
-const forHosts: ReadonlySet<Command['kind']> = new Set<Command['kind']>([
-  'answer',
-  'settings',
-  'start',
-  'toLobby',
-  'skip',
-  'nudge',
-  'remove',
-  'theme',
-  'list',
-  'lock',
-] as const);
 
 /** Whoever has the host's powers at a given moment: the host, unless they've been away for too long. */
 const actingAt = (room: Room, now: number): string => {
@@ -117,6 +69,7 @@ export const openRoom = (
   game,
   config: gameOf(games, game).presets[0]?.config,
   playing: null,
+  notice: null,
 });
 
 const enter = (
@@ -192,6 +145,20 @@ const sit = (room: Room, device: string, guest: Guest, now: number): Outcome => 
     wins: 0,
   };
   return done({ ...room, seats: [...room.seats, taken], nextSeat: room.nextSeat + 1 });
+};
+
+/** A new name or avatar for someone who's already sitting. */
+const dress = (room: Room, mine: Seat, wanted: Pick<Guest, 'avatar' | 'name'>): Outcome => {
+  const others = { ...room, seats: room.seats.filter((each) => each !== mine) };
+  const looks = { name: wanted.name, avatar: freeAvatar(others, wanted.avatar) };
+  const change = <T extends { id: string }>(each: T): T =>
+    each.id === mine.id ? { ...each, ...looks } : each;
+  const { playing } = room;
+  return done({
+    ...room,
+    seats: room.seats.map(change),
+    playing: playing && { ...playing, players: playing.players.map(change) },
+  });
 };
 
 /** Out of the match first, and then out of the room. */
@@ -271,7 +238,7 @@ const settings = (games: Games, room: Room, id: string, config: unknown): Outcom
   }
   const checked = game.config.safeParse(config);
   if (checked.success) {
-    return done({ ...room, game: id, config: checked.data });
+    return done({ ...room, game: id, config: checked.data, notice: null });
   }
   // Only a game's own reasons are keys, and the first is enough: the form shows each as it's being filled in.
   const reason = checked.error.issues.find((issue) => issue.code === 'custom');
@@ -315,11 +282,21 @@ const hurry = (
     : done(room, { kind: 'nudge', seat: target.id });
 };
 
+const goAway = (
+  room: Room,
+  device: string,
+  { games, now }: Pick<World, 'games' | 'now'>,
+): Outcome => {
+  const ids = seatsOf(room, device).map((each) => each.id);
+  const left = stand(games, room, ids, now);
+  return settle({ ...left, room: forget(left.room, device) }, now);
+};
+
 const run = (
   room: Room,
   device: string,
   command: Command,
-  { games, now, seed }: World,
+  { games, now, seed, code }: World,
 ): Outcome => {
   if (forHosts.has(command.kind) && room.acting !== device) {
     return refuse(room, 'onlyTheHost');
@@ -357,6 +334,10 @@ const run = (
   switch (command.kind) {
     case 'sit':
       return sit(room, device, command.guest, now);
+    case 'dress':
+      return dress(room, mine, command);
+    case 'leave':
+      return goAway(room, device, { games, now });
     case 'stand':
       return stand(games, room, [mine.id], now);
     case 'sitOut':
@@ -373,11 +354,13 @@ const run = (
     case 'start':
       return start(games, room, seed(), now);
     case 'toLobby':
-      return done({ ...room, playing: null });
+      return done({ ...room, playing: null, notice: null });
     case 'theme':
       return done({ ...room, theme: command.theme });
     case 'list':
       return done({ ...room, listed: command.listed });
+    case 'newCode':
+      return done({ ...room, code: code() });
     case 'lock':
       return done({ ...room, locked: command.locked });
     default:
@@ -407,12 +390,6 @@ const answerTo = (
     ? { ...outcome.room, devices: { ...outcome.room.devices, [device]: { ...still, answers } } }
     : outcome.room;
   return settle({ ...outcome, room: answered }, world.now);
-};
-
-const goAway = (room: Room, device: string, { games, now }: World): Outcome => {
-  const ids = seatsOf(room, device).map((each) => each.id);
-  const left = stand(games, room, ids, now);
-  return settle({ ...left, room: forget(left.room, device) }, now);
 };
 
 /** What time will do to whoever isn't there. */

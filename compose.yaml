@@ -1,0 +1,31 @@
+# Local development and test database, with the roles production has: an owner, and a runtime role that owns nothing
+# (db/local/init.sh). See docs/adr/0005-saving-and-running-rooms.md.
+#
+#   pnpm db:up               # start Postgres on 127.0.0.1:5441 (override with PLAYTYPUS_PG_PORT)
+#   pnpm db:migrate          # apply migrations and refresh db/schema.sql
+#   docker compose down -v   # stop and wipe the database
+
+services:
+  postgres:
+    image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
+    container_name: playtypus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      PLAYTYPUS_OWNER_PASSWORD: ${PLAYTYPUS_OWNER_PASSWORD:-dev-only-owner}
+      PLAYTYPUS_APP_PASSWORD: ${PLAYTYPUS_APP_PASSWORD:-dev-only-app}
+    # This machine only: the passwords above are public development defaults.
+    ports:
+      - '127.0.0.1:${PLAYTYPUS_PG_PORT:-5441}:5432'
+    volumes:
+      - playtypus-pg-data:/var/lib/postgresql
+      - ./db/local/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d playtypus']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  playtypus-pg-data:

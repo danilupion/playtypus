@@ -1,0 +1,47 @@
+{
+  "name": "@playtypus/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fastify API: the rooms, their WebSocket, and the only code that talks to Postgres",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "build:watch": "tsc --watch -p tsconfig.build.json",
+    "build:check": "tsc --noEmit",
+    "dev": "node --watch --env-file=../../.env dist/server.js",
+    "start": "node dist/server.js",
+    "lint": "oxlint --type-aware --max-warnings 0 .",
+    "lint:fix": "oxlint --type-aware --fix --max-warnings 0 .",
+    "test": "vitest --run",
+    "test:db": "vitest --run --config vitest.db.config.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/websocket": "11.3.8",
+    "@playtypus/db": "workspace:*",
+    "@playtypus/engine": "workspace:*",
+    "@playtypus/games": "workspace:*",
+    "@playtypus/protocol": "workspace:*",
+    "@playtypus/room": "workspace:*",
+    "fastify": "5.12.10",
+    "kysely": "0.29.10",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "ws": "8.23.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@slango.configs/lint-staged": "2.0.11",
+    "@slango.configs/oxlint": "0.1.16",
+    "@slango.configs/typescript": "3.0.1",
+    "@slango.configs/vitest": "2.1.7",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/ws": "8.18.2",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

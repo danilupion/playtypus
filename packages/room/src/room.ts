@@ -11,12 +11,18 @@ export const times = {
   standIn: 60_000,
   /** …and then stays. */
   hostGone: 30 * 60_000,
+  /** A turn's clock runs this much longer than it says: what's sent just in time may arrive just late. */
+  grace: 300,
+  /** After a restart, a match waits this long for whoever is to play, from when the first player is back. */
+  hold: 10_000,
   /** Out of a match, a seat is free again. */
   freeSeat: 10 * 60_000,
 } as const;
 
 export const limits = {
   seats: 16,
+  /** Of each kind, to name rooms with: "Sleepy Otter". */
+  nameWords: 32,
   devices: 50,
   avatars: 16,
   /** A resent message is recognised among this many of its device's last ones. */
@@ -34,7 +40,13 @@ const count = z.number().int().min(0);
 
 export const guestSchema = z.object({
   id,
-  name: z.string().trim().min(1).max(20),
+  /** Nothing that can't be seen, but for what joins two emojis into one. */
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(20)
+    .regex(/^(?:[^\p{C}\p{Zl}\p{Zp}]|\u200D)+$/u),
   avatar: z.number().int().min(1).max(limits.avatars),
 });
 
@@ -69,6 +81,8 @@ const playingSchema = z.object({
   players: z.array(z.object({ id, name: z.string(), avatar: z.number() })),
   /** The match's clock: what it had counted, and since when it runs. Null while it's stopped. */
   clock: z.object({ elapsed: instant, since: instant.nullable() }),
+  /** The server went away in the middle: the clock waits for whoever is to play, until then at most. */
+  hold: z.object({ until: instant.nullable() }).nullable(),
   /** Since when each seat is being waited for. */
   asked: z.record(id, instant),
   /** Turns missed in a row while away. */
@@ -97,6 +111,8 @@ export const roomSchema = z.object({
   game: id,
   config: z.unknown(),
   playing: playingSchema.nullable(),
+  /** Something everyone should know, until the next match: its rules changed, so the last one couldn't go on. */
+  notice: z.enum(['gameChanged']).nullable(),
 });
 
 export type Device = z.infer<typeof deviceSchema>;
@@ -135,6 +151,12 @@ export const awayFrom = (device: Device | undefined): number | null =>
 
 /** Whoever went without a trace is away too. */
 export const isAway = (device: Device | undefined): boolean => device?.away ?? true;
+
+/** Since when nobody has it open; null if somebody does, and -Infinity if they all left for good. */
+export const emptySince = (room: Room): number | null => {
+  const left = Object.values(room.devices).map((device) => device.lostAt);
+  return left.includes(null) ? null : Math.max(...left.map((at) => at ?? 0));
+};
 
 export const isPlaying = (room: Room): room is Room & { playing: Playing } =>
   room.playing !== null && room.playing.result === null;

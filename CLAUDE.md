@@ -29,7 +29,14 @@ seats and reconnection.
 - `packages/games`: `mnemo/`, `knockout/`, the list of them (`games.ts`) and how to try each (`testing/trials.ts`)
 - `packages/room`: `room.ts` (what a room is, and its times), `happen.ts` (what can happen to it), `playing.ts` (its
   match, and time going by), `view.ts` (what each device gets)
-- `packages/pictures`: the decks, their credits, and a sprite of each made in the build
+- `packages/pictures`: the decks, the reactions and hands, their credits, and a sprite of each made in the build
+- `packages/protocol`: what the browser and the server say (`live.ts`, `http.ts`), and the rooms' codes
+- `packages/i18n`: every text, in English (the source) and Spanish; `packages/db`: typed queries
+- `apps/api`: `writer.ts` (one process at a time has the rooms), `rooms/hub.ts` (rooms in memory, saved), `live/`
+  (sockets), `devices/` (cookies and guests)
+- `apps/web/src`: `live/` (the connection), `room/` (screens), `games/` (each game's board and settings), `themes/` (how
+  a room looks), `ui/` (controls)
+- `e2e`: the whole app in browsers (`pnpm test:e2e`), and `load.ts` (`pnpm load`)
 
 ## Conventions
 
