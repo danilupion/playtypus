@@ -6,7 +6,7 @@
 | M2 Foundations | done, 2026-12-29 |
 | M3 Playable    | done, 2026-12-29 |
 | M4 Live        | online, checking |
-| M5 Crazy       | not started      |
+| M5 Crazy       | in progress      |
 | M6 TV          | not started      |
 
 Each milestone ends with its checks passing and a short demo note here.
@@ -95,8 +95,9 @@ gateway; a rollback.
   board. The next release will say how much downloading a new image adds.
 - The end-to-end tests (all but the restarts, which start an API of their own) pass against the three images, run with a
   read-only disk, no privileges and the charts' memory limits.
-- Still to do: the socket open for an hour, a rollback (there must be a second release first), and what a person checks:
-  VoiceOver, two real phones, the QR code from a real screen, and an evening of real games.
+- A room left open for 62 minutes with nobody touching it: one WebSocket all along, never closed.
+- Still to do: a rollback (there must be a second release first), and what a person checks: VoiceOver, two real phones,
+  the QR code from a real screen, and an evening of real games.
 
 ## M5 Crazy
 
@@ -107,6 +108,13 @@ In this order, each one released by itself:
 3. Special cards.
 4. Real time.
 5. The presets that combine them.
+
+**So far:**
+
+- **Mixed groups:** ready. A mixed deck has pairs, threes and fours, as many of each as the cards allow: 30 cards are 3
+  pairs, 4 threes and 3 fours. A card shows its dots only once it's turned over, and says them aloud too. The rules
+  still mean the same for the matches being played, so a release doesn't end them.
+- To try it: in a room, Change, Mixed bag. For a short one: Quick, More options, Mixed.
 
 **Checks:** the harness over every preset and thousands of random settings, since what breaks here is combinations; the
 leak test above all, for peek.

@@ -24,7 +24,12 @@ const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
     const picture =
       decks[view.deck as DeckId].pictures.find(({ id }) => id === card.face)?.name[locale] ?? '';
     const finder = players.find(({ id }) => id === card.finder);
-    return finder ? t('found', { place, picture, name: finder.name }) : t('up', { place, picture });
+    if (finder) {
+      return t('found', { place, picture, name: finder.name });
+    }
+    return view.group === 'mixed' && card.size !== null
+      ? t('upOf', { place, picture, size: card.size })
+      : t('up', { place, picture });
   };
 };
 
@@ -124,7 +129,12 @@ export const Board = (props: MatchProps<MnemoView>) => {
                     isOpen && phase.kind === 'miss' && css({ animation: 'shake 0.4s 0.4s' }),
                   )}
                 >
-                  <Card deck={view.deck} face={card.face} owner={owner} />
+                  <Card
+                    deck={view.deck}
+                    face={card.face}
+                    dots={view.group === 'mixed' ? card.size : null}
+                    owner={owner}
+                  />
                 </button>
               </div>
             );

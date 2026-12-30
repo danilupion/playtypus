@@ -1,4 +1,4 @@
-import { expect, playMnemo, test } from './people.ts';
+import { type Device, expect, inTurn, playMnemo, test } from './people.ts';
 
 test('friends come in by the link or the code, and see each other', async ({ device }) => {
   const [ana, leo, mia] = [await device(), await device(), await device()];
@@ -46,6 +46,36 @@ test('two on one device play against one on another, to the end', async ({ devic
   await expect(leo.page.getByText('Waiting for Ana to start another one')).toBeVisible();
   await ana.page.getByRole('button', { name: 'Back to the room' }).click();
   await expect(leo.page.getByText(/1 match won/).first()).toBeVisible();
+});
+
+test('with mixed groups, a card says how many there are of it', async ({ device }) => {
+  test.slow();
+  const [ana, leo] = [await device(), await device()];
+  await leo.join(await ana.open('Ana'), 'Leo');
+  await ana.choose('Quick', 'More options', 'Mixed');
+  await expect(leo.page.getByText(/^Mixed groups, 3 × 4 cards/)).toBeVisible();
+  await ana.start();
+  const [playing, other] = (await inTurn(ana, leo)) as [Device, Device];
+  await expect(other.page.getByText('Choosing a first card')).toBeVisible();
+  await playing.card(0).click();
+  for (const each of [playing, other]) {
+    await expect(each.card(0)).toHaveAccessibleName(/, one of [234]$/);
+    const size = /\d$/.exec((await each.card(0).getAttribute('aria-label')) ?? '')?.[0] ?? '';
+    await expect(each.card(0).locator('[data-dots]')).toHaveAttribute('data-dots', size);
+    await expect(each.board.locator('[data-dots]')).toHaveCount(1);
+  }
+  await playMnemo([ana, leo]);
+  await expect(leo.page.getByRole('list', { name: 'How it ended' })).toBeVisible();
+  // Every group was found whole, whatever its size.
+  const { cards = [] } = (ana.view.match?.view ?? {}) as {
+    cards?: { face: string; size: number; finder: string }[];
+  };
+  expect([...new Set(cards.map(({ size }) => size))].toSorted((a, b) => a - b)).toEqual([2, 3, 4]);
+  for (const { face, size, finder } of cards) {
+    const alike = cards.filter((card) => card.face === face);
+    expect(alike).toHaveLength(size);
+    expect(alike.every((card) => card.finder === finder)).toBe(true);
+  }
 });
 
 test('a public room is in the lobby, and a private one never is', async ({ device }) => {

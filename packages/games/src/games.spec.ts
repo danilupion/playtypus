@@ -64,36 +64,49 @@ describe.each(cases)('$id', ({ id, trial }) => {
   // the change is on purpose, raise the game's `version`: that starts a new file, and is what tells the API that the
   // matches being played were saved by other rules.
   it('means what it meant when it was saved', async () => {
-    const file = `../saved/${id}-v${String(game.version)}.json`;
-    const path = new URL(file, import.meta.url);
-    const matches = existsSync(path)
-      ? (JSON.parse(readFileSync(path, 'utf8')) as Saved[])
-      : game.presets.map(({ config }): Saved => {
-          const seats = ['a', 'b', 'c'];
-          const played: Saved['played'][number][] = [];
-          playThrough(trial, config, seats, testSeed(9), {
-            visit: ({ action, now }) => {
-              if (action) {
-                played.push({ now, action });
-              }
-            },
-          });
-          return { config, seats, seed: testSeed(9), played };
-        });
-    const again = matches.map(({ config, seats, seed, played }) => {
-      const states = replay(trial, { config, seats, seed, played }).map((match) => match.state);
-      return {
-        config,
-        seats,
-        seed,
-        played,
-        middle: states[Math.floor(states.length / 2)],
-        end: states.at(-1),
-      };
-    });
-    await expect(
-      `[\n${again.map((match) => JSON.stringify(match)).join(',\n')}\n]\n`,
-    ).toMatchFileSnapshot(file);
+    const saved = `../saved/${id}-v${String(game.version)}`;
+    const read = (file: string): Saved[] | null => {
+      const path = new URL(file, import.meta.url);
+      return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Saved[]) : null;
+    };
+    const play = ({ config }: { config: unknown }): Saved => {
+      const seats = ['a', 'b', 'c'];
+      const played: Saved['played'][number][] = [];
+      playThrough(trial, config, seats, testSeed(9), {
+        visit: ({ action, now }) => {
+          if (action) {
+            played.push({ now, action });
+          }
+        },
+      });
+      return { config, seats, seed: testSeed(9), played };
+    };
+    const first = read(`${saved}.json`) ?? game.presets.map(play);
+    const isIn = (config: unknown): boolean =>
+      first.some((match) => JSON.stringify(match.config) === JSON.stringify(config));
+    // A preset that came later, while the rules still mean the same, has a file to itself.
+    const later = game.presets
+      .filter(({ config }) => !isIn(config))
+      .map((preset): [string, Saved[]] => {
+        const file = `${saved}-${preset.id}.json`;
+        return [file, read(file) ?? [play(preset)]];
+      });
+    for (const [file, matches] of [[`${saved}.json`, first] as const, ...later]) {
+      const again = matches.map(({ config, seats, seed, played }) => {
+        const states = replay(trial, { config, seats, seed, played }).map((match) => match.state);
+        return {
+          config,
+          seats,
+          seed,
+          played,
+          middle: states[Math.floor(states.length / 2)],
+          end: states.at(-1),
+        };
+      });
+      await expect(
+        `[\n${again.map((match) => JSON.stringify(match)).join(',\n')}\n]\n`,
+      ).toMatchFileSnapshot(file);
+    }
   });
 });
 

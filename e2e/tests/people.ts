@@ -161,12 +161,19 @@ export const playMnemo = async (
     return;
   }
   await expect.poll(() => first.view.match).not.toBeNull();
-  const look = async (device: Device, place: number): Promise<string> => {
-    await turn(device, place);
+  const read = async (device: Device, place: number): Promise<void> => {
     await expect(device.card(place)).not.toHaveAccessibleName(/face down$/);
-    const picture = pictureOf((await device.card(place).getAttribute('aria-label')) ?? '');
-    known.set(place, picture);
-    return picture;
+    known.set(place, pictureOf((await device.card(place).getAttribute('aria-label')) ?? ''));
+  };
+  const look = async (device: Device, place: number): Promise<void> => {
+    await turn(device, place);
+    await read(device, place);
+  };
+  /** What's open in the turn that's being played: more than nothing while it goes on. */
+  const openTo = (device: Device): readonly number[] => {
+    const view = device.view.match?.view as
+      { phase: { kind: string; open?: number[] } } | undefined;
+    return view?.phase.kind === 'turn' ? (view.phase.open ?? []) : [];
   };
   for (let turns = 0; !until(turns); turns += 1) {
     const found: { device: Device | 'over' | null } = { device: null };
@@ -196,18 +203,29 @@ export const playMnemo = async (
     }
     await expect(device.page.getByText(/^Your turn/).first()).toBeVisible();
     const down = (await device.cards()).flatMap((label, place) => (isDown(label) ? [place] : []));
-    const pairOf = (place: number): number | undefined =>
-      down.find(
+    const alike = (place: number): number[] =>
+      down.filter(
         (other) => other !== place && known.has(place) && known.get(other) === known.get(place),
       );
+    const [already] = openTo(device);
     const start =
-      down.find((place) => pairOf(place) !== undefined) ??
+      already ??
+      down.find((place) => alike(place).length > 0) ??
       down.find((place) => !known.has(place)) ??
       0;
-    await look(device, start);
-    const next =
-      pairOf(start) ?? down.find((place) => place !== start && !known.has(place)) ?? down[0] ?? 0;
-    await look(device, next);
+    await (already === undefined ? look : read)(device, start);
+    // As many as the group has: the turn goes on for as long as they match.
+    const turned = [start];
+    do {
+      const left = down.filter((place) => !turned.includes(place));
+      const next =
+        alike(start).find((place) => left.includes(place)) ??
+        left.find((place) => !known.has(place)) ??
+        left[0] ??
+        0;
+      turned.push(next);
+      await look(device, next);
+    } while (openTo(device).length > 0);
   }
 };
 

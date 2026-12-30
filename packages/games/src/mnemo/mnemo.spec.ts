@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { MnemoConfig, MnemoReason } from './config.js';
 import type { MnemoState } from './mnemo.js';
 
-import { classic, mnemoConfig, mnemoSeating } from './config.js';
+import { classic, limits, mixOf, mnemoConfig, mnemoSeating, sizesOf } from './config.js';
 import { MISS_MS, mnemo, ROUND_MS } from './mnemo.js';
 
 const at = (now = 0): Moment => ({ now, random: openRandom(testSeed(now + 1)) });
@@ -47,6 +47,8 @@ describe('Settings', () => {
     ['two groups of six', { rows: 4, columns: 3, group: 6 }, 'tooFewGroups'],
     ['30 pairs of clocks', { rows: 10, columns: 6, deck: 'clocks' }, 'deckTooSmall'],
     ['20 threes of clocks', { rows: 10, columns: 6, group: 3, deck: 'clocks' }, null],
+    ['mixed groups on 25 cards', { rows: 5, columns: 5, group: 'mixed' }, null],
+    ['mixed groups on 60 clocks', { rows: 10, columns: 6, group: 'mixed', deck: 'clocks' }, null],
   ])('%s', (_, config, reason) => {
     const checked = mnemoConfig.safeParse({ ...classic, ...config });
     expect(checked.error?.issues.map((issue) => issue.message) ?? []).toEqual(
@@ -70,9 +72,9 @@ describe('A turn', () => {
     expect(whoseTurn(state)).toBe('a');
     const view = mnemo.view(state, { seats: [] });
     expect(view.cards.slice(0, 3)).toEqual([
-      { face: 'f', finder: 'a' },
-      { face: 'f', finder: 'a' },
-      { face: null, finder: null },
+      { face: 'f', size: 2, finder: 'a' },
+      { face: 'f', size: 2, finder: 'a' },
+      { face: null, size: null, finder: null },
     ]);
     expect(view.players[0]).toMatchObject({ seat: 'a', round: 1 });
   });
@@ -128,6 +130,41 @@ describe('A turn', () => {
     expect(whoseTurn(mnemo.timeout(missed, at()).state)).toBe('c');
     const only = mnemo.leave(left, 'b', at()).state;
     expect(mnemo.result(only)).toEqual([['c'], ['a', 'b']]);
+  });
+});
+
+describe('Mixed groups', () => {
+  it('are pairs, threes and fours, as many of each as the cards allow', () => {
+    expect(mixOf(12)).toEqual({ pairs: 1, threes: 2, fours: 1 });
+    expect(mixOf(30)).toEqual({ pairs: 3, threes: 4, fours: 3 });
+    for (let cards: number = limits.cards.min; cards <= limits.cards.max; cards += 1) {
+      const { pairs, threes, fours } = mixOf(cards);
+      expect(pairs * 2 + threes * 3 + fours * 4).toBe(cards);
+      expect(Math.min(pairs, threes, fours)).toBeGreaterThan(0);
+      expect(Math.max(pairs, threes, fours) - Math.min(pairs, threes, fours)).toBeLessThan(3);
+      expect(pairs + threes + fours).toBeGreaterThanOrEqual(limits.groups);
+    }
+  });
+
+  it('are dealt as the settings say', () => {
+    const { state } = mnemo.setup({ ...classic, group: 'mixed' }, ['a', 'b'], at(3));
+    const sizes = [...new Set(state.cards.map(({ face }) => face))]
+      .map((face) => state.cards.filter((card) => card.face === face).length)
+      .toSorted((a, b) => a - b);
+    expect(sizes).toEqual(sizesOf(state.config));
+  });
+
+  it('say how many there are of a card once it shows, and are found with the last one', () => {
+    const state = board('ffoooddddggg', { group: 'mixed' });
+    const one = turnOver(state, 'a', 2);
+    expect(mnemo.view(one, { seats: [] }).cards.map(({ size }) => size)).toEqual(
+      state.cards.map((_, index) => (index === 2 ? 3 : null)),
+    );
+    const two = turnOver(one, 'a', 3);
+    expect(two.phase).toMatchObject({ kind: 'turn', open: [2, 3] });
+    const pair = turnOver(turnOver(two, 'a', 4), 'a', 0, 1);
+    // Two for the three, one for the pair.
+    expect(mnemo.view(pair, { seats: [] }).players[0]).toMatchObject({ seat: 'a', round: 3 });
   });
 });
 

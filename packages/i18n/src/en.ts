@@ -178,10 +178,11 @@ export const en = {
       quick: 'Quick',
       marathon: 'Marathon',
       clocks: 'Clocks',
+      mixed: 'Mixed bag',
     },
     summary: {
       groups:
-        '{group, select, 2 {Pairs} 3 {Threes} 4 {Fours} 5 {Fives} other {Sixes}}, {columns} × {rows} cards',
+        '{group, select, 2 {Pairs} 3 {Threes} 4 {Fours} 5 {Fives} mixed {Mixed groups} other {Sixes}}, {columns} × {rows} cards',
       noClock: 'no clock',
       clock: '{seconds} s a turn',
       rounds: '{rounds} rounds',
@@ -190,9 +191,11 @@ export const en = {
     },
     settings: {
       group: 'Find groups of',
+      mixed: 'Mixed',
       columns: 'Columns',
       rows: 'Rows',
       cards: '{cards} cards, {groups} groups to find',
+      mix: '{cards} cards: {pairs, plural, one {# pair} other {# pairs}}, {threes, plural, one {# three} other {# threes}} and {fours, plural, one {# four} other {# fours}}. Each card’s dots say how many there are of it.',
       deck: 'Pictures',
       turn: 'Time for each turn',
       noClock: 'No clock',
@@ -214,6 +217,7 @@ export const en = {
     card: {
       down: '{place}, face down',
       up: '{place}, {picture}',
+      upOf: '{place}, {picture}, one of {size}',
       found: '{place}, {picture}, found by {name}',
     },
     turn: {
@@ -225,6 +229,7 @@ export const en = {
       firstShared: 'Take the phone and turn a card over',
       pair: 'Now find its pair',
       more: '{open} of {group}: find another',
+      choosing: 'Choosing a first card',
       theirs:
         'Looking for {group, select, 2 {a pair} 3 {three of a kind} other {{count} of a kind}}',
       missed: 'Not this time! Remember them',
@@ -238,6 +243,7 @@ export const en = {
     said: {
       dealt: 'Cards dealt.',
       turnedOver: '{place}, {picture}.',
+      turnedOverOf: '{place}, {picture}, one of {size}.',
       found: '{name} found {picture}.',
       missed: 'They don’t match.',
       left: '{name} has left the match.',

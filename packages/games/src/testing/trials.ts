@@ -32,7 +32,7 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
       const config = mnemoConfig.safeParse({
         rows: random.int(limits.rows.min, limits.rows.max),
         columns: random.int(limits.columns.min, limits.columns.max),
-        group: random.int(limits.group.min, limits.group.max),
+        group: random.pick([2, 3, 4, 5, 6, 'mixed']),
         deck: random.pick(deckIds),
         turnSeconds: random.pick([
           null,

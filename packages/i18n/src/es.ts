@@ -182,10 +182,11 @@ export const es: Messages = {
       quick: 'Rápido',
       marathon: 'Maratón',
       clocks: 'Relojes',
+      mixed: 'Popurrí',
     },
     summary: {
       groups:
-        '{group, select, 2 {Parejas} 3 {Tríos} 4 {Cuartetos} 5 {Quintetos} other {Sextetos}}, {columns} × {rows} cartas',
+        '{group, select, 2 {Parejas} 3 {Tríos} 4 {Cuartetos} 5 {Quintetos} mixed {Grupos mezclados} other {Sextetos}}, {columns} × {rows} cartas',
       noClock: 'sin reloj',
       clock: '{seconds} s por turno',
       rounds: '{rounds} rondas',
@@ -194,9 +195,11 @@ export const es: Messages = {
     },
     settings: {
       group: 'Buscar grupos de',
+      mixed: 'Mezclados',
       columns: 'Columnas',
       rows: 'Filas',
       cards: '{cards} cartas, {groups} grupos por encontrar',
+      mix: '{cards} cartas: {pairs, plural, one {# pareja} other {# parejas}}, {threes, plural, one {# trío} other {# tríos}} y {fours, plural, one {# cuarteto} other {# cuartetos}}. Los puntitos de cada carta dicen cuántas hay iguales.',
       deck: 'Dibujos',
       turn: 'Tiempo para cada turno',
       noClock: 'Sin reloj',
@@ -217,6 +220,7 @@ export const es: Messages = {
     card: {
       down: '{place}, boca abajo',
       up: '{place}, {picture}',
+      upOf: '{place}, {picture}, hay {size} iguales',
       found: '{place}, {picture}, de {name}',
     },
     turn: {
@@ -228,6 +232,7 @@ export const es: Messages = {
       firstShared: 'Coge el móvil y levanta una carta',
       pair: 'Ahora busca su pareja',
       more: '{open} de {group}: busca otra',
+      choosing: 'Eligiendo la primera carta',
       theirs: 'Buscando {group, select, 2 {una pareja} 3 {tres iguales} other {{count} iguales}}',
       missed: '¡Esta vez no! Recuérdalas',
     },
@@ -240,6 +245,7 @@ export const es: Messages = {
     said: {
       dealt: 'Cartas repartidas.',
       turnedOver: '{place}, {picture}.',
+      turnedOverOf: '{place}, {picture}, hay {size} iguales.',
       found: '{name} encuentra {picture}.',
       missed: 'No coinciden.',
       left: '{name} deja la partida.',

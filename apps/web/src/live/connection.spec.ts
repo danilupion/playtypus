@@ -1,6 +1,6 @@
-import type { FromServer } from '@playtypus/protocol/live';
 import type { RoomView } from '@playtypus/room/view';
 
+import { type FromServer, PROTOCOL } from '@playtypus/protocol/live';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Ears, Live, type Socket } from './connection';
@@ -77,7 +77,7 @@ describe('The connection', () => {
   it('says which room first, and shows what it hears', () => {
     const { live, last } = setUp();
     last().opens();
-    expect(last().said).toEqual([{ kind: 'join', protocol: 1, code: 'BCD234', tv: false }]);
+    expect(last().said).toEqual([{ kind: 'join', protocol: PROTOCOL, code: 'BCD234', tv: false }]);
     last().tell(room(5));
     expect(live.seen).toMatchObject({ view, news: [], lost: false });
   });

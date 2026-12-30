@@ -57,16 +57,21 @@ const useTelling: GameUi['useTelling'] = () => {
       case 'turn': {
         const isMine = mine.includes(phase.seat);
         const opened = phase.open.length;
+        // With mixed groups, nobody knows how many to look for until a card says so.
+        const size = group === 'mixed' ? view.cards[phase.open[0] ?? -1]?.size : group;
         const mineHint =
           opened === 0
             ? t(mine.length > 1 ? 'hint.firstShared' : 'hint.first')
-            : group === 2
+            : size === 2
               ? t('hint.pair')
-              : t('hint.more', { open: opened, group });
+              : t('hint.more', { open: opened, group: size ?? 0 });
+        const theirHint = size
+          ? t('hint.theirs', { group: String(size), count: size })
+          : t('hint.choosing');
         return {
           ...told,
           headline: t(isMine ? 'turn.mine' : 'turn.theirs', { name: nameOf(phase.seat) }),
-          hint: isMine ? mineHint : t('hint.theirs', { group: String(group), count: group }),
+          hint: isMine ? mineHint : theirHint,
           until: phase.until,
         };
       }
@@ -120,9 +125,10 @@ const useSaid: GameUi['useSaid'] = () => {
       }
       case 'turnedOver':
         return {
-          text: t('said.turnedOver', {
+          text: t(view.group === 'mixed' ? 'said.turnedOverOf' : 'said.turnedOver', {
             place: placeName(event.card, view.columns),
             picture: pictureOf(event.face),
+            size: event.size,
           }),
           tune: 'turnOver',
         };

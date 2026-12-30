@@ -2,6 +2,7 @@ import {
   cardsOf,
   groupsOf,
   limits,
+  mixOf,
   type MnemoConfig,
   mnemoConfig,
   type MnemoReason,
@@ -58,6 +59,12 @@ export const Settings = ({
     }
     return t(match.by === 'points' ? 'points' : 'rounds', { rounds: match.rounds });
   };
+  const whatThereIs = (): string => {
+    const cards = cardsOf(config);
+    return config.group === 'mixed'
+      ? t('mix', { cards, ...mixOf(cards) })
+      : t('cards', { cards, groups: groupsOf(config) });
+  };
   const numbers = Array.from(
     { length: limits.group.max - limits.group.min + 1 },
     (_, index) => limits.group.min + index,
@@ -67,10 +74,13 @@ export const Settings = ({
       <Choice
         name="group"
         legend={t('group')}
-        options={numbers.map((group) => ({ value: String(group), label: group }))}
+        options={[
+          ...numbers.map((group) => ({ value: String(group), label: group })),
+          { value: 'mixed', label: t('mixed') },
+        ]}
         value={String(config.group)}
         onChange={(group) => {
-          set({ group: Number(group) });
+          set({ group: group === 'mixed' ? group : Number(group) });
         }}
       />
       <div className={css({ display: 'grid', gap: '2' })}>
@@ -91,9 +101,7 @@ export const Settings = ({
           }}
         />
         <p role="status" className={css({ fontWeight: '800', minH: '2.7em' })}>
-          {reason
-            ? reasons(reason)
-            : t('cards', { cards: cardsOf(config), groups: groupsOf(config) })}
+          {reason ? reasons(reason) : whatThereIs()}
         </p>
       </div>
       <Choice

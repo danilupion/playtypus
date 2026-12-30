@@ -1,5 +1,6 @@
 import type { Lobby, Me } from '@playtypus/protocol/http';
 
+import { PROTOCOL } from '@playtypus/protocol/live';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { limits } from '../src/limits.js';
@@ -214,7 +215,7 @@ describe('Limits', () => {
       '{',
       '[]',
       '{"kind":"do"}',
-      '{"kind":"join","protocol":1,"code":"BCD234","tv":false}',
+      `{"kind":"join","protocol":${PROTOCOL},"code":"BCD234","tv":false}`,
     ]) {
       const page = await browser.open(code);
       page.send(nonsense);

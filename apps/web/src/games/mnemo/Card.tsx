@@ -6,20 +6,56 @@ import { CardPicture } from '@/ui/Sprite';
 
 const side = css({ position: 'absolute', inset: '0', backfaceVisibility: 'hidden' });
 
+/** How many there are of a card, for games where that changes from one to the next. */
+const Dots = ({ size }: { size: number }) => (
+  <span
+    data-dots={size}
+    className={css({
+      position: 'absolute',
+      // Clear of the frame some themes draw.
+      left: 'max(6px, 6cqmin)',
+      top: 'max(6px, 6cqmin)',
+      display: 'grid',
+      gap: 'clamp(2px, 3cqmin, 5px)',
+      borderRadius: 'full',
+      bg: 'page',
+      boxShadow: '0 0 0 1.5px token(colors.page)',
+    })}
+  >
+    {Array.from({ length: size }, (_, dot) => (
+      <span
+        key={dot}
+        className={css({
+          display: 'block',
+          w: 'clamp(6px, 10cqmin, 14px)',
+          aspectRatio: '1',
+          borderRadius: 'full',
+          bg: 'ink',
+        })}
+      />
+    ))}
+  </span>
+);
+
 /** A card that turns over. Once face down again, it still has its picture until it's finished turning. */
 export const Card = ({
   deck,
   face,
+  dots,
   owner,
 }: {
   deck: string;
   face: string | null;
+  /** None if every group has as many. */
+  dots: number | null;
   owner: { avatar: number; name: string } | null;
 }) => {
   const { CardBack, CardFront } = useLook();
   const [last, setLast] = useState(face);
-  if (face !== null && face !== last) {
+  const [lastDots, setLastDots] = useState(dots);
+  if (face !== null && (face !== last || dots !== lastDots)) {
     setLast(face);
+    setLastDots(dots);
   }
   return (
     <span
@@ -49,6 +85,7 @@ export const Card = ({
               })}
             />
           )}
+          {lastDots !== null && owner === null && <Dots size={lastDots} />}
         </CardFront>
       </span>
     </span>

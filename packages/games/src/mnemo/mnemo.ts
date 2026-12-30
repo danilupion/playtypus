@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import type { MnemoConfig } from './config.js';
 
-import { groupsOf, mnemoConfig, mnemoPresets, mnemoSeating } from './config.js';
+import { mnemoConfig, mnemoPresets, mnemoSeating, sizesOf } from './config.js';
 
 /** How long the cards of a miss stay face up, for everyone to learn them. */
 export const MISS_MS = 1_500;
@@ -53,6 +53,8 @@ export type MnemoEvent =
       readonly seat: SeatId;
       readonly card: number;
       readonly face: string;
+      /** How many there are of it. */
+      readonly size: number;
     }
   | { readonly kind: 'found'; readonly seat: SeatId; readonly cards: readonly number[] }
   | { readonly kind: 'missed'; readonly seat: SeatId; readonly cards: readonly number[] }
@@ -63,11 +65,16 @@ export type MnemoEvent =
 export interface MnemoView {
   readonly rows: number;
   readonly columns: number;
-  readonly group: number;
+  readonly group: MnemoConfig['group'];
   readonly deck: string;
   readonly match: MnemoConfig['match'];
   readonly round: number;
-  readonly cards: readonly { readonly face: string | null; readonly finder: SeatId | null }[];
+  readonly cards: readonly {
+    readonly face: string | null;
+    /** How many there are of it, once it shows. */
+    readonly size: number | null;
+    readonly finder: SeatId | null;
+  }[];
   readonly phase: MnemoState['phase'];
   readonly players: readonly {
     readonly seat: SeatId;
@@ -84,15 +91,24 @@ type Told = Step<MnemoState, MnemoEvent>;
 const playing = (state: MnemoState): SeatId[] =>
   state.seats.filter((id) => !state.gone.includes(id));
 
+/** How many cards are like this one, itself included. */
+const sizeOf = ({ cards }: MnemoState, face: string): number =>
+  cards.filter((card) => card.face === face).length;
+
 /** A point for every card of a group after the first. */
-const roundPoints = (state: MnemoState, id: SeatId): number =>
-  (state.cards.filter((card) => card.finder === id).length / state.config.group) *
-  (state.config.group - 1);
+const roundPoints = (state: MnemoState, id: SeatId): number => {
+  const found = state.cards.filter((card) => card.finder === id).map(({ face }) => face);
+  return found.length - new Set(found).size;
+};
 
 const deal = (config: MnemoConfig, { random }: Moment): MnemoState['cards'] => {
-  const faces = random.shuffle(decks[config.deck].pictures).slice(0, groupsOf(config));
+  const pictures = random.shuffle(decks[config.deck].pictures);
   return random
-    .shuffle(faces.flatMap((picture) => Array.from({ length: config.group }, () => picture.id)))
+    .shuffle(
+      sizesOf(config).flatMap((size, group) =>
+        Array.from({ length: size }, () => pictures[group]?.id ?? ''),
+      ),
+    )
     .map((face) => ({ face, finder: null }));
 };
 
@@ -212,7 +228,14 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       return { refused: 'notThatCard' };
     }
     const open = [...state.phase.open, move.card];
-    const turned: MnemoEvent = { kind: 'turnedOver', seat: id, card: move.card, face: card.face };
+    const size = sizeOf(state, card.face);
+    const turned: MnemoEvent = {
+      kind: 'turnedOver',
+      seat: id,
+      card: move.card,
+      face: card.face,
+      size,
+    };
 
     if (open.some((other) => state.cards[other]?.face !== card.face)) {
       return {
@@ -220,7 +243,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
         events: [turned, { kind: 'missed', seat: id, cards: open }],
       };
     }
-    if (open.length < state.config.group) {
+    if (open.length < size) {
       return { state: { ...state, phase: { ...state.phase, open } }, events: [turned] };
     }
     const found: MnemoState = {
@@ -299,10 +322,11 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       deck: state.config.deck,
       match: state.config.match,
       round: state.round,
-      cards: state.cards.map(({ face, finder }, index) => ({
-        face: finder !== null || open.includes(index) ? face : null,
-        finder,
-      })),
+      cards: state.cards.map(({ face, finder }, index) =>
+        finder !== null || open.includes(index)
+          ? { face, size: sizeOf(state, face), finder }
+          : { face: null, size: null, finder },
+      ),
       phase: state.phase,
       players: state.seats.map((id) => ({
         seat: id,

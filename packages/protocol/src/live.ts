@@ -5,7 +5,7 @@ import { requestSchema } from '@playtypus/room/commands';
 import { z } from 'zod';
 
 /** Goes up when an open page and the server would no longer understand each other: the page is told to reload. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export const LIVE_PATH = '/api/live';
 
