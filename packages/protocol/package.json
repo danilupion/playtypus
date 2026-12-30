@@ -1,6 +1,6 @@
 {
   "name": "@playtypus/protocol",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "What browsers and the server say to each other, as zod schemas",
   "license": "MIT",
