@@ -6,7 +6,7 @@ show its QR code, play.
 - **Mnemo**, a memory game with as many settings as you can bear.
 - **Knockout**, rock-paper-scissors for up to sixteen, with or without lizard and Spock.
 
-It's being built: both games can be played on your own machine, and there's nowhere online to play them yet.
+It's being built: both games can be played, and more ways to play them are coming ([the plan](docs/PLAN.md)).
 
 - What it is and what it must respect: [docs/BRIEF.md](docs/BRIEF.md)
 - Milestones and where it stands: [docs/PLAN.md](docs/PLAN.md)

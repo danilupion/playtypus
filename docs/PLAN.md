@@ -5,7 +5,7 @@
 | M1 Design      | done, 2026-12-29 |
 | M2 Foundations | done, 2026-12-29 |
 | M3 Playable    | done, 2026-12-29 |
-| M4 Live        | being prepared   |
+| M4 Live        | online, checking |
 | M5 Crazy       | not started      |
 | M6 TV          | not started      |
 
@@ -88,10 +88,15 @@ link or its six letters, on their own phones or sharing one.
 **Checks:** a deploy in the middle of a match, timed (aim: under 15 seconds); a WebSocket open for an hour through the
 gateway; a rollback.
 
-**So far:** the images, the charts and the release workflow. The end-to-end tests (all but the restarts, which start an
-API of their own) pass against the three images, run with a read-only disk, no privileges and the charts' memory limits.
-Replacing the API's in the middle of a match takes under 2 seconds on a laptop, until a card can be turned. Still to do:
-everything that needs a real deployment, and the checks a person makes (M3).
+**So far:** 0.1.0 is online since 2026-12-30.
+
+- A match between two browsers: a card turned on one shows on the other in about a tenth of a second.
+- Three restarts of the API in the middle of a match: people were out for 1 to 3 seconds, and came back to the same
+  board. The next release will say how much downloading a new image adds.
+- The end-to-end tests (all but the restarts, which start an API of their own) pass against the three images, run with a
+  read-only disk, no privileges and the charts' memory limits.
+- Still to do: the socket open for an hour, a rollback (there must be a second release first), and what a person checks:
+  VoiceOver, two real phones, the QR code from a real screen, and an evening of real games.
 
 ## M5 Crazy
 
