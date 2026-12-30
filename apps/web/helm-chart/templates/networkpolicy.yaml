@@ -8,7 +8,12 @@
 {{- fail "networkPolicy.gateways[] needs a namespace and podLabels: without labels it would admit every pod there" }}
 {{- end }}
 {{- end }}
-# The web app's connections. In: the gateways' pods. Out: none, since only browsers talk to the API.
+{{- $statistics := $policy.statistics | default dict }}
+{{- if and .Values.statistics.url (or (not $statistics.namespace) (not $statistics.podLabels)) }}
+{{- fail "networkPolicy.statistics needs a namespace and podLabels: without them no visit would reach Plausible" }}
+{{- end }}
+# The web app's connections. In: the gateways' pods. Out: none, since only browsers talk to the API; or, when visits are
+# counted, DNS and Plausible.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -33,5 +38,31 @@ spec:
       ports:
         - port: {{ .Values.service.port }}
           protocol: TCP
+  {{- if .Values.statistics.url }}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $statistics.namespace }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $statistics.podLabels | nindent 14 }}
+      ports:
+        - port: {{ $statistics.port }}
+          protocol: TCP
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+  {{- else }}
   egress: []
+  {{- end }}
 {{- end }}

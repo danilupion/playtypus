@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { css } from 'styled-system/css';
 
+import { plausibleFrom } from '@/statistics/relay';
 import { Page } from '@/ui/Page';
 import { heading } from '@/ui/styles';
 
@@ -38,6 +39,12 @@ const Privacy = async () => {
         <h2 className={heading({ size: 'small' })}>{t('never')}</h2>
         <p>{t('neverText')}</p>
       </section>
+      {plausibleFrom(process.env) && (
+        <section className={css({ display: 'grid', gap: '2' })}>
+          <h2 className={heading({ size: 'small' })}>{t('visits')}</h2>
+          <p>{t('visitsText')}</p>
+        </section>
+      )}
       {operator && email && (
         <section className={css({ display: 'grid', gap: '2' })}>
           <h2 className={heading({ size: 'small' })}>{t('who')}</h2>

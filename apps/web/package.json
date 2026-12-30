@@ -23,6 +23,7 @@
     "@fontsource-variable/onest": "6.0.0",
     "@fontsource-variable/unbounded": "6.0.0",
     "@fontsource/bagel-fat-one": "6.0.0",
+    "@plausible-analytics/tracker": "0.4.7",
     "@playtypus/engine": "workspace:*",
     "@playtypus/games": "workspace:*",
     "@playtypus/i18n": "workspace:*",

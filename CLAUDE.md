@@ -4,7 +4,7 @@ Small games to play together, each on their own device or sharing one. Every gam
 seats and reconnection.
 
 - Scope: `docs/BRIEF.md` · Milestones and state: `docs/PLAN.md` · Decisions: `docs/adr/` (0001 stack, 0002 games, 0003
-  rooms and seats, 0004 live connection, 0005 saving and running, 0006 pictures, 0007 themes)
+  rooms and seats, 0004 live connection, 0005 saving and running, 0006 pictures, 0007 themes, 0008 statistics)
 
 ## Non-negotiables
 
@@ -18,7 +18,8 @@ seats and reconnection.
   is the same match, and it tells nobody what they shouldn't know. A new secret needs its line in the game's `redeal`.
 - **A saved match keeps its meaning.** If `packages/games/saved/` changes, the game's `version` goes up.
 - **Losing the connection is normal.** ADR-0003's table says what happens to whoever goes, and each line has its test.
-- **Little about people:** a nickname and an avatar. No accounts, no chat, nothing from third parties in the browser.
+- **Little about people:** a nickname and an avatar. No accounts, no chat, nothing from third parties in the browser. Visits
+  are counted without a room's code (ADR-0008): a new page goes on the list in `statistics/relay.ts`.
 - **Every picture has an author and a licence** in `packages/pictures`.
 - **Git:** no commit, push or branch operations without explicit permission.
 
@@ -35,7 +36,7 @@ seats and reconnection.
 - `apps/api`: `writer.ts` (one process at a time has the rooms), `rooms/hub.ts` (rooms in memory, saved), `live/`
   (sockets), `devices/` (cookies and guests)
 - `apps/web/src`: `live/` (the connection), `room/` (screens), `games/` (each game's board and settings), `themes/` (how
-  a room looks), `ui/` (controls)
+  a room looks), `ui/` (controls), `statistics/` (visits, through the site itself)
 - `helm-charts/playtypus`: the umbrella chart; each deployable (`db`, `apps/api`, `apps/web`) has its own `Dockerfile` and
   `helm-chart`
 - `e2e`: the whole app in browsers (`pnpm test:e2e`), and `load.ts` (`pnpm load`)

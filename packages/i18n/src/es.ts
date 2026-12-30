@@ -419,7 +419,10 @@ export const es: Messages = {
     language: 'Una para recordar el idioma, solo si lo cambias.',
     never: 'Qué no hay',
     neverText:
-      'Ni cuentas, ni anuncios, ni analítica, ni nada de otras empresas. Tu dirección se usa para frenar a quien prueba demasiados códigos; se queda en la memoria y no se guarda nunca.',
+      'Ni cuentas, ni anuncios, ni nada de otras empresas. Tu dirección se usa para frenar a quien prueba demasiados códigos; se queda en la memoria y no se guarda nunca.',
+    visits: 'Cuántas visitas hay',
+    visitsText:
+      'Contamos qué páginas se abren y durante cuánto rato, con Plausible, que funciona en nuestro propio servidor, no usa cookies y no guarda nada en tu dispositivo. Antes de contar una sala le quitamos el código, y ni los nombres ni las partidas van con ella. También vemos desde qué web llegas, el tipo de navegador y de dispositivo, y más o menos dónde estás, que sale de tu dirección. La dirección no se guarda: solo sirve para no contar dos veces la misma visita en un día.',
     who: 'Quién lleva esto',
     contact: 'Escribe a {email}.',
   },

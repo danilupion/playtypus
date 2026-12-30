@@ -139,11 +139,11 @@ also rule out passing one phone around.
 - **WCAG 2.2 AA:** the whole game by keyboard and by screen reader, never colour alone, reduced motion respected, and
   sounds that can be muted. A card is announced by its place and what shows ("C4, frog").
 - **No tricks and no trackers:** no ads, no third-party scripts, one necessary cookie for the device and one for the
-  language.
+  language. Visits may be counted, but never which room or who ([ADR-0008](adr/0008-statistics.md)).
 
 ## Not now
 
-Accounts, statistics, chat, a native app, more than two games, more than one server.
+Accounts, players' statistics, chat, a native app, more than two games, more than one server.
 
 ## Maybe later
 

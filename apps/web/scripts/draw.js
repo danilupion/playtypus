@@ -154,6 +154,30 @@ const png = async (source, size, path) =>
     .png({ compressionLevel: 9 })
     .toFile(out(path));
 
+/** An .ico is a list of pictures, each with 16 bytes that say its size and where it is. */
+const ico = async (source, sizes, path) => {
+  const pictures = await Promise.all(
+    sizes.map((size) =>
+      sharp(Buffer.from(source)).resize(size, size).png({ compressionLevel: 9 }).toBuffer(),
+    ),
+  );
+  const head = Buffer.alloc(6 + 16 * sizes.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(sizes.length, 4);
+  let offset = head.length;
+  for (const [index, { length }] of pictures.entries()) {
+    const entry = 6 + 16 * index;
+    head.writeUInt8(sizes[index], entry);
+    head.writeUInt8(sizes[index], entry + 1);
+    head.writeUInt16LE(1, entry + 4);
+    head.writeUInt16LE(32, entry + 6);
+    head.writeUInt32LE(length, entry + 8);
+    head.writeUInt32LE(offset, entry + 12);
+    offset += length;
+  }
+  await writeFile(out(path), Buffer.concat([head, ...pictures]));
+};
+
 await Promise.all([
   writeFile(out('public/themes/album/back.svg'), svg(200, 150, back)),
   writeFile(out('public/themes/pool/back.svg'), svg(120, 120, buoy)),
@@ -164,6 +188,8 @@ await Promise.all([
     .webp({ quality: 88, effort: 6 })
     .toFile(out('public/themes/album/platypus.webp')),
   water(1920, 1080).webp({ quality: 62, effort: 6 }).toFile(out('public/themes/pool/water.webp')),
+  // For whoever looks for it by its name, without reading the page: Plausible, for one.
+  ico(icon(112, 2.1), [16, 32, 48], 'src/app/favicon.ico'),
   png(icon(0, 1.9), 180, 'src/app/apple-icon.png'),
   png(icon(112, 2.1), 192, 'public/icons/icon-192.png'),
   png(icon(112, 2.1), 512, 'public/icons/icon-512.png'),

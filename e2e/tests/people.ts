@@ -15,9 +15,12 @@ export class Device {
   readonly heard: string[] = [];
   readonly page: Page;
   readonly context: BrowserContext;
+  /** Where it seems to be, for the gateway. */
+  readonly address: string;
 
-  constructor(page: Page) {
+  constructor(page: Page, address: string) {
     this.page = page;
+    this.address = address;
     this.context = page.context();
     this.listen(page);
   }
@@ -244,11 +247,10 @@ export const test = base.extend<{
     const contexts: BrowserContext[] = [];
     await use(async (options = {}) => {
       const digits = randomBytes(4).toString('hex');
+      const address = `2001:db8:${digits.slice(0, 4)}:${digits.slice(4)}::1`;
       const context = await browser.newContext({
         ...options,
-        extraHTTPHeaders: {
-          'x-e2e-client': `2001:db8:${digits.slice(0, 4)}:${digits.slice(4)}::1`,
-        },
+        extraHTTPHeaders: { 'x-e2e-client': address },
       });
       contexts.push(context);
       context.on('console', (message) => {
@@ -257,7 +259,7 @@ export const test = base.extend<{
         }
       });
       context.on('weberror', (error) => complaints.push(String(error.error())));
-      return new Device(await context.newPage());
+      return new Device(await context.newPage(), address);
     });
     await Promise.all(contexts.map(async (context) => context.close()));
     expect(complaints, 'what the browser complained of').toEqual([]);

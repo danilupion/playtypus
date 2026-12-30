@@ -10,6 +10,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { css, cx } from 'styled-system/css';
 
+import { plausibleFrom } from '@/statistics/relay';
+import { Visits } from '@/statistics/Visits';
 import { Themed } from '@/themes/Themed';
 import { button } from '@/ui/styles';
 
@@ -55,6 +57,7 @@ const RootLayout = async ({ children }: Readonly<PropsWithChildren>) => {
         <NextIntlClientProvider>
           <Themed theme="album">{children}</Themed>
         </NextIntlClientProvider>
+        {plausibleFrom(process.env) && <Visits />}
       </body>
     </html>
   );

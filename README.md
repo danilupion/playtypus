@@ -56,7 +56,8 @@ versions, builds the images that changed (migrations, API, web app) and writes t
 
 A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/playtypus/ci/example-values.yaml` has
 one of everything. It needs Postgres with the two roles in `db/local/init.sh`, and the name and email of whoever runs it,
-which the privacy page shows. There is one API, always: it has the rooms in memory
+which the privacy page shows. Visits are counted with Plausible if it's given one
+([ADR-0008](docs/adr/0008-statistics.md)). There is one API, always: it has the rooms in memory
 ([ADR-0005](docs/adr/0005-saving-and-running-rooms.md)).
 
 ## Pictures

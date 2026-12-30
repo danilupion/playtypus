@@ -404,7 +404,10 @@ export const en = {
     language: 'One to remember the language, only if you change it.',
     never: 'What there isn’t',
     neverText:
-      'No accounts, no ads, no analytics and nothing from other companies. Your address is used to keep out whoever tries too many codes; it stays in memory and is never saved.',
+      'No accounts, no ads and nothing from other companies. Your address is used to keep out whoever tries too many codes; it stays in memory and is never saved.',
+    visits: 'How many visits there are',
+    visitsText:
+      'We count which pages are opened and for how long, with Plausible, which runs on our own server, uses no cookies and keeps nothing on your device. A room’s code is taken out before it’s counted, and no names or games go with it. We also see which site you came from, the kind of browser and device, and roughly where you are, which comes from your address. The address isn’t kept: it’s only used so that the same visit isn’t counted twice in a day.',
     who: 'Who runs this',
     contact: 'Write to {email}.',
   },

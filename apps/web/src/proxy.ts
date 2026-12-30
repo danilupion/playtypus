@@ -12,5 +12,5 @@ export const proxy = (request: NextRequest): NextResponse => {
   return response;
 };
 
-// Build files, pictures and the API aren't pages.
-export const config = { matcher: ['/((?!_next/static/|api/|themes/|icons/).*)'] };
+// Build files, pictures, the API and what counts visits aren't pages.
+export const config = { matcher: ['/((?!_next/static/|_relay/|api/|themes/|icons/).*)'] };

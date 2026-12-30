@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { apiEnv, originOf, STACKS, WEB_PORT } from './env.ts';
+import { apiEnv, originOf, PLAUSIBLE_PORT, STACKS, WEB_PORT } from './env.ts';
 
 const { main } = STACKS;
 const ORIGIN = originOf(main);
@@ -47,7 +47,13 @@ export default defineConfig({
         PORT: String(WEB_PORT),
         OPERATOR_NAME: 'An example name',
         OPERATOR_EMAIL: 'hello@example.test',
+        PLAUSIBLE_URL: `http://127.0.0.1:${PLAUSIBLE_PORT}`,
       },
+    },
+    {
+      name: 'plausible',
+      command: 'node plausible.ts',
+      url: `http://127.0.0.1:${PLAUSIBLE_PORT}/received`,
     },
     { name: 'gateway', command: 'node gateway.ts', url: `${ORIGIN}/gateway-healthz` },
   ],

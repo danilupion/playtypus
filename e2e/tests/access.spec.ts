@@ -29,6 +29,20 @@ test('the pages outside rooms', async ({ device }) => {
   }
 });
 
+test('browser tabs and home screens have their icon', async ({ device }) => {
+  const { page } = await device();
+  await page.goto('/');
+  const icons = await page
+    .locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href));
+  expect(icons.length).toBeGreaterThanOrEqual(4);
+  const manifest = await page.request.get('/manifest.webmanifest');
+  const { icons: installed } = (await manifest.json()) as { icons: { src: string }[] };
+  for (const url of ['/favicon.ico', ...icons, ...installed.map(({ src }) => src)]) {
+    expect((await page.request.get(url)).status(), url).toBe(200);
+  }
+});
+
 for (const theme of ['Album', 'Pool']) {
   test(`every screen of a room, in the ${theme.toLowerCase()}`, async ({ device }) => {
     test.slow();

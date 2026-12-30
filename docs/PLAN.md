@@ -96,6 +96,8 @@ gateway; a rollback.
 - The end-to-end tests (all but the restarts, which start an API of their own) pass against the three images, run with a
   read-only disk, no privileges and the charts' memory limits.
 - A room left open for 62 minutes with nobody touching it: one WebSocket all along, never closed.
+- **Visits can be counted** with Plausible, through the site itself and without saying which room
+  ([ADR-0008](adr/0008-statistics.md)). Ready; to check once it's online: that they show in Plausible, with the country.
 - Still to do: a rollback (there must be a second release first), and what a person checks: VoiceOver, two real phones,
   the QR code from a real screen, and an evening of real games.
 

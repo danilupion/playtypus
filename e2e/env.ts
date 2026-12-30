@@ -18,6 +18,7 @@ export const STACKS = {
 export type Stack = (typeof STACKS)[keyof typeof STACKS];
 
 export const WEB_PORT = 3496;
+export const PLAUSIBLE_PORT = 4498;
 
 /** The one origin the browser sees. */
 export const originOf = ({ gateway }: Stack): string => `http://localhost:${gateway}`;
