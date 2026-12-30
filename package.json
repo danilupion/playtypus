@@ -12,6 +12,7 @@
     "lint": "turbo lint && oxlint --disable-nested-config --max-warnings 0 . && pnpm lint:md",
     "lint:fix": "turbo lint:fix && oxlint --disable-nested-config --fix --max-warnings 0 .",
     "lint:md": "markdownlint-cli2",
+    "lint:charts": "for chart in apps/*/helm-chart db/helm-chart; do helm lint --strict \"$chart\" || exit 1; done && helm dependency build helm-charts/playtypus && helm lint --strict helm-charts/playtypus --values helm-charts/playtypus/ci/example-values.yaml",
     "test": "turbo test",
     "test:db": "turbo test:db",
     "test:e2e": "turbo test:e2e",
@@ -29,6 +30,7 @@
     "db:types": "kysely-codegen --dialect postgres --include-pattern 'app.*' --out-file packages/db/src/generated/db.ts && prettier --ignore-path= --write packages/db/src/generated/db.ts",
     "release:note": "changeset add",
     "release:empty": "changeset add --empty",
+    "release:bump": "changeset version",
     "release:check": "changeset status --since=origin/main",
     "prepare": "[ \"$PACKAGED\" = true ] && echo 'Skipping prepare for packaged production dependencies install' || husky"
   },

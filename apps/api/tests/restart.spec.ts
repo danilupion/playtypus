@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { connect, createServer, type Socket } from 'node:net';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { createDevices } from '../src/devices/store.js';
-import { Browser, db, type Page, startServer } from './fixtures.js';
+import { takeOver } from '../src/writer.js';
+import { Browser, databaseUrl, db, type Page, quiet, startServer } from './fixtures.js';
 
 afterAll(async () => db.destroy());
 
@@ -85,6 +87,40 @@ it('Two servers never have the rooms at the same time', async () => {
   expect(isIn).toBe(false);
   await first.stop();
   await (await second).stop();
+});
+
+it('A server whose machine vanished doesn’t keep the rooms', { timeout: 30_000 }, async () => {
+  // Between it and Postgres there's a wire, and one day nothing goes through it any more: neither end is told.
+  const real = new URL(databaseUrl());
+  const ends: Socket[] = [];
+  const wire = createServer((near) => {
+    const far = connect(Number(real.port || 5432), real.hostname);
+    ends.push(near, far);
+    for (const end of [near, far]) {
+      end.on('error', () => undefined);
+    }
+    near.pipe(far).pipe(near);
+  });
+  await new Promise<void>((resolve) => wire.listen(0, '127.0.0.1', resolve));
+  const through = new URL(real);
+  through.hostname = '127.0.0.1';
+  through.port = String((wire.address() as { port: number }).port);
+  const vanished = await takeOver(through.href, quiet);
+  for (const end of ends) {
+    end.unpipe();
+    end.pause();
+  }
+
+  const next = await startServer();
+  expect(Number(next.writer.epoch)).toBeGreaterThan(Number(vanished.epoch));
+  await next.stop();
+
+  const closed = vanished.close();
+  wire.close();
+  for (const end of ends) {
+    end.destroy();
+  }
+  await closed;
 });
 
 it('Old rooms and devices are deleted, and nothing else', async () => {

@@ -2,6 +2,10 @@
   "name": "@playtypus/migrations",
   "version": "0.0.0",
   "private": true,
-  "description": "SQL migrations (dbmate)",
-  "license": "MIT"
+  "description": "SQL migrations (dbmate), shipped as the image the chart's migration Job runs",
+  "license": "MIT",
+  "scripts": {
+    "docker:build": "docker buildx build ${DOCKER_PLATFORM:+--platform=$DOCKER_PLATFORM} -t \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}playtypus/migrations:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\" -f Dockerfile ..",
+    "docker:push": "docker push \"${DOCKER_REGISTRY:+${DOCKER_REGISTRY}/}playtypus/migrations:${npm_package_version}${DOCKER_TAG_SUFFIX:+.${DOCKER_TAG_SUFFIX}}\""
+  }
 }

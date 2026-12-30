@@ -4,6 +4,11 @@ import pg from 'pg';
 const LOCK = 7_529_872;
 const BEAT_MS = 5_000;
 const RETRY_MS = 2_000;
+/**
+ * How long Postgres waits for a sign of life before it lets the lock go. Without it, the lock of a server whose machine
+ * went without a word would be kept until the network gave up on it, which takes hours.
+ */
+const SILENT_MS = 15_000;
 
 export interface Log {
   info: (message: string) => void;
@@ -40,6 +45,7 @@ export const takeOver = async (
         connectionString,
         application_name: 'playtypus-writer',
         keepAlive: true,
+        options: `-c idle_session_timeout=${SILENT_MS}`,
       });
       client.on('error', () => undefined);
       try {

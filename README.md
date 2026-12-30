@@ -31,6 +31,7 @@ pnpm demo          # a match of each game between random players, in the termina
 | `pnpm test:db`                                  | The API and the roles, against Postgres     |
 | `pnpm test:e2e`                                 | The whole app, in Chromium                  |
 | `pnpm load`                                     | 500 rooms playing at once                   |
+| `pnpm lint:charts`                              | The Helm charts (needs Helm)                |
 | `pnpm release:note`                             | A note of what a change brings, for release |
 
 Packages use each other's builds: after changing one, `pnpm build` before testing another (`pnpm test` does it for you).
@@ -46,6 +47,17 @@ A game is data and pure functions: no clock, no chance and no network of its own
 
 The tests then play hundreds of matches of it, and fail if one doesn't end, can't be saved, or tells somebody what they
 shouldn't know.
+
+## Releasing
+
+`pnpm release:note` with every change to a deployable. After CI passes on `main`, the release workflow bumps the
+versions, builds the images that changed (migrations, API, web app) and writes their tags into
+`helm-charts/playtypus/values.yaml`.
+
+A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/playtypus/ci/example-values.yaml` has
+one of everything. It needs Postgres with the two roles in `db/local/init.sh`, and the name and email of whoever runs it,
+which the privacy page shows. There is one API, always: it has the rooms in memory
+([ADR-0005](docs/adr/0005-saving-and-running-rooms.md)).
 
 ## Pictures
 

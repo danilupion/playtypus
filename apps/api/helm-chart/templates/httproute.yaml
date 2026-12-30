@@ -1,0 +1,38 @@
+{{- if .Values.route.enabled }}
+# The API's paths on the app's host; the web chart's route takes the rest, and the gateway prefers the longer path.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "playtypus-api.fullname" . }}
+  labels:
+    {{- include "playtypus-api.labels" . | nindent 4 }}
+  {{- with .Values.route.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- toYaml (required "route.parentRefs is required when route.enabled" .Values.route.parentRefs) | nindent 4 }}
+  hostnames:
+    {{- toYaml (required "route.hostnames is required when route.enabled" .Values.route.hostnames) | nindent 4 }}
+  rules:
+    # The WebSocket is open for as long as someone plays, and a gateway usually ends a request after some seconds.
+    - matches:
+        - path:
+            type: Exact
+            value: {{ required "route.livePath is required when route.enabled" .Values.route.livePath }}
+      backendRefs:
+        - name: {{ include "playtypus-api.fullname" . }}
+          port: {{ .Values.service.port }}
+      timeouts:
+        request: 0s
+    - matches:
+        {{- range (required "route.paths is required when route.enabled" .Values.route.paths) }}
+        - path:
+            type: PathPrefix
+            value: {{ . }}
+        {{- end }}
+      backendRefs:
+        - name: {{ include "playtypus-api.fullname" . }}
+          port: {{ .Values.service.port }}
+{{- end }}

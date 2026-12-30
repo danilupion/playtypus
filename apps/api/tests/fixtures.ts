@@ -24,7 +24,7 @@ if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 }
 
-const databaseUrl = (): string => {
+export const databaseUrl = (): string => {
   const value = process.env.TEST_APP_DATABASE_URL;
   if (!value) {
     throw new Error(
@@ -35,7 +35,7 @@ const databaseUrl = (): string => {
 };
 
 export const ORIGIN = 'http://localhost:3000';
-const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
+export const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
 
 export const db = createDatabase({ connectionString: databaseUrl(), maxConnections: 6 });
 

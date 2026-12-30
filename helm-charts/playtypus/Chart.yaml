@@ -1,0 +1,16 @@
+apiVersion: v2
+name: playtypus
+description: The whole application (migrations, API and web app)
+type: application
+version: 0.1.0
+appVersion: '0.0.0'
+dependencies:
+  - name: playtypus-migrations
+    version: 0.1.0
+    repository: file://../../db/helm-chart
+  - name: playtypus-api
+    version: 0.1.0
+    repository: file://../../apps/api/helm-chart
+  - name: playtypus-web
+    version: 0.1.0
+    repository: file://../../apps/web/helm-chart

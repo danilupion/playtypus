@@ -1,5 +1,9 @@
 pnpm-lock.yaml
 db/schema.sql
+# Helm templates are Go templates, not YAML, and the subcharts are built from their sources
+**/helm-chart/templates/**
+helm-charts/*/templates/**
+helm-charts/*/charts/**
 packages/db/src/generated/**
 # Texts of other people's licences, as they publish them
 packages/pictures/licences/*.txt

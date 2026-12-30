@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "playtypus-api.fullname" . }}
+  labels:
+    {{- include "playtypus-api.labels" . | nindent 4 }}
+spec:
+  # One, always: the rooms are in its memory (docs/adr/0005). So the old pod has saved them and gone before the new one
+  # starts, and whoever is playing sees "Reconnecting…" meanwhile.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "playtypus-api.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "playtypus-api.selectorLabels" . | nindent 8 }}
+    spec:
+      # Saving every room takes a second or so. No preStop sleep, unlike the web app: nobody else could answer meanwhile.
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          env:
+            - name: HOST
+              value: '0.0.0.0'
+            - name: PORT
+              value: {{ .Values.service.port | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            - name: APP_ORIGIN
+              value: {{ required "appOrigin is required" .Values.appOrigin | quote }}
+            - name: APP_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "appDatabaseUrlSecret.name is required" .Values.appDatabaseUrlSecret.name }}
+                  key: {{ .Values.appDatabaseUrlSecret.key }}
+          # It answers once the rooms are its own, and every second counts: people are waiting to go on playing.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 1
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

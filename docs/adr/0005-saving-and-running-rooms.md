@@ -25,7 +25,8 @@ just before. If Postgres is away, matches go on and the writes are retried; new 
 There's one replica, and a deployment stops the old one before it starts the new one (`strategy: Recreate`). That covers
 rollouts, not a pod deleted by hand or a node that comes back, so:
 
-- On start, the API takes an advisory lock in Postgres and waits for it before it's ready.
+- On start, the API takes an advisory lock in Postgres and waits for it before it's ready. It says every 5 seconds that
+  it's still there, and after 15 without a word Postgres lets the lock go: a machine that vanishes keeps it no longer.
 - It then adds its row to `writers`, whose number is the new `epoch`. Every write of a room carries the epoch, and one
   with an old epoch changes nothing and makes that process exit.
 
@@ -37,8 +38,9 @@ rollouts, not a pod deleted by hand or a node that comes back, so:
 3. Browsers have been retrying meanwhile. Each match waits for the player whose turn it is, 10 seconds at most, and then
    its clock runs from where it stopped.
 
-People see "Reconnecting…" over the board. The aim is under 15 seconds, measured in the first release. A change only
-to the web app doesn't restart the API, so it's not even noticed.
+People see "Reconnecting…" over the board. The aim is under 15 seconds, measured in the first release: with the images
+on a laptop, from telling the old one to stop until a card can be turned takes under 2. A change only to the web app
+doesn't restart the API, so it's not even noticed.
 
 After a crash nobody stopped the clocks. The API writes the time to its row every 5 seconds, and the clocks resume from
 the last one: the time without a server counts for nobody.

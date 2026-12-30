@@ -5,7 +5,7 @@
 | M1 Design      | done, 2026-12-29 |
 | M2 Foundations | done, 2026-12-29 |
 | M3 Playable    | done, 2026-12-29 |
-| M4 Live        | not started      |
+| M4 Live        | being prepared   |
 | M5 Crazy       | not started      |
 | M6 TV          | not started      |
 
@@ -87,6 +87,11 @@ link or its six letters, on their own phones or sharing one.
 
 **Checks:** a deploy in the middle of a match, timed (aim: under 15 seconds); a WebSocket open for an hour through the
 gateway; a rollback.
+
+**So far:** the images, the charts and the release workflow. The end-to-end tests (all but the restarts, which start an
+API of their own) pass against the three images, run with a read-only disk, no privileges and the charts' memory limits.
+Replacing the API's in the middle of a match takes under 2 seconds on a laptop, until a card can be turned. Still to do:
+everything that needs a real deployment, and the checks a person makes (M3).
 
 ## M5 Crazy
 

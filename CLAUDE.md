@@ -36,6 +36,8 @@ seats and reconnection.
   (sockets), `devices/` (cookies and guests)
 - `apps/web/src`: `live/` (the connection), `room/` (screens), `games/` (each game's board and settings), `themes/` (how
   a room looks), `ui/` (controls)
+- `helm-charts/playtypus`: the umbrella chart; each deployable (`db`, `apps/api`, `apps/web`) has its own `Dockerfile` and
+  `helm-chart`
 - `e2e`: the whole app in browsers (`pnpm test:e2e`), and `load.ts` (`pnpm load`)
 
 ## Conventions
@@ -43,5 +45,6 @@ seats and reconnection.
 - TypeScript 7 strict via `@slango.configs/*`, ESM, no `any`. Tests next to the code as `*.spec.ts`.
 - Dependencies: latest stable only, exact versions; pnpm's 3-day minimum release age applies.
 - Refusals and reasons are keys (`tooFewPlayers`); the texts, in English and Spanish, are the web app's.
-- A change to a package needs a changeset (`pnpm release:note`).
+- A change to a package needs a changeset (`pnpm release:note`). One to a deployable must name it, or its image isn't
+  built (`scripts/check-deployables-released.sh`).
 - Markdown lines under 120 characters.

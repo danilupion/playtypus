@@ -75,6 +75,13 @@
         "TEST_APP_DATABASE_URL"
       ],
       "persistent": true
+    },
+    "docker:build": {
+      "cache": false
+    },
+    "docker:push": {
+      "dependsOn": ["docker:build"],
+      "cache": false
     }
   }
 }
