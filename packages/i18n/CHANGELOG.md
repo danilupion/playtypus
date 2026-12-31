@@ -1,5 +1,11 @@
 # @playtypus/i18n
 
+## 0.4.1
+
+### Patch Changes
+
+- 869c325: A link to here has a picture and words of its own in chats and social networks, and a room's link is an invitation.
+
 ## 0.4.0
 
 ### Minor Changes
