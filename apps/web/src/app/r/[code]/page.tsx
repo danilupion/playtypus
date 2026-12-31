@@ -5,17 +5,18 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { RoomScreen } from '@/room/RoomScreen';
+import { shared } from '@/ui/shared';
 
 interface Props {
   readonly params: Promise<{ code: string }>;
 }
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getTranslations();
+  const t = await getTranslations('room');
   return {
-    title: t('room.label'),
+    ...(await shared(t('invitation'), t('invitationText'))),
+    title: t('label'),
     robots: { index: false },
-    openGraph: { title: t('home.title') },
   };
 };
 

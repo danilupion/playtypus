@@ -1,6 +1,8 @@
 // Our own drawings, made into the files the app serves: `pnpm --filter @playtypus/web draw`. What it writes is kept in
 // the repository, so it's run only when a drawing changes.
-import { writeFile } from 'node:fs/promises';
+import { decks } from '@playtypus/pictures/decks';
+import { signs } from '@playtypus/pictures/signs';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
@@ -178,6 +180,70 @@ const ico = async (source, sizes, path) => {
   await writeFile(out(path), Buffer.concat([head, ...pictures]));
 };
 
+/** The name in the album's letters, as an outline, so that whoever draws this needn't have them. Its size is 200. */
+const name =
+  'M99 -150Q120 -150 134 -143Q149 -137 156 -124Q164 -112 164 -95Q164 -79 156 -66Q149 -54 134 -48Q120 -41 99 -41H36V-81H96Q104 -81 108 -85Q112 -89 112 -95Q112 -102 108 -106Q104 -110 96 -110H40L64 -133V0H12V-150ZM171 -154H222V0H171ZM336 0 331 -41 336 -57 331 -74 336 -115H389L381 -58L389 0ZM347 -57Q345 -39 337 -25Q329 -12 316 -4Q304 4 287 4Q271 4 258 -4Q245 -12 238 -25Q231 -39 231 -57Q231 -76 238 -90Q245 -103 258 -111Q271 -119 287 -119Q304 -119 316 -111Q329 -104 337 -90Q345 -76 347 -57ZM282 -57Q282 -51 285 -46Q288 -41 292 -38Q297 -35 304 -35Q310 -35 317 -38Q323 -41 328 -46Q332 -51 334 -57Q332 -64 328 -69Q323 -74 317 -77Q310 -80 304 -80Q297 -80 292 -77Q288 -74 285 -69Q282 -64 282 -57ZM444 37Q429 37 418 33Q408 30 397 22V-12Q407 -6 416 -3Q426 0 436 0Q445 0 451 -3Q457 -7 461 -17L500 -115H554L502 -2Q495 13 486 21Q476 30 465 33Q455 37 444 37ZM437 -15 391 -115H447L486 -15ZM549 -78V-100L571 -111L593 -146H622V-115H667V-78H622V-54Q622 -43 626 -39Q630 -34 643 -34Q651 -34 658 -36Q664 -37 669 -38V-1Q662 1 652 2Q642 4 632 4Q611 4 598 -2Q584 -9 578 -20Q571 -32 571 -48V-78ZM722 37Q708 37 697 33Q686 30 675 22V-12Q686 -6 695 -3Q704 0 715 0Q723 0 730 -3Q736 -7 740 -17L779 -115H833L780 -2Q774 13 764 21Q755 30 744 33Q733 37 722 37ZM716 -15 670 -115H726L764 -15ZM836 -115H886V-87L884 -81V-43L886 -32V33H836ZM871 -57Q873 -76 881 -90Q889 -104 902 -111Q915 -119 931 -119Q948 -119 961 -111Q973 -103 980 -90Q987 -76 987 -57Q987 -39 980 -25Q973 -12 961 -4Q948 4 931 4Q915 4 902 -4Q889 -12 881 -25Q874 -39 871 -57ZM936 -57Q936 -64 934 -69Q931 -74 926 -77Q921 -80 915 -80Q908 -80 902 -77Q896 -74 891 -69Q886 -64 884 -57Q886 -51 891 -46Q896 -41 902 -38Q908 -35 915 -35Q921 -35 926 -38Q931 -41 934 -46Q936 -51 936 -57ZM1047 3Q1030 3 1019 -3Q1007 -10 1001 -22Q995 -34 995 -50V-115H1046V-57Q1046 -48 1051 -43Q1056 -38 1065 -38Q1072 -38 1076 -40Q1081 -43 1083 -48Q1085 -53 1085 -60L1100 -53Q1098 -34 1090 -22Q1082 -9 1071 -3Q1060 3 1047 3ZM1093 0 1085 -49V-115H1136V-41L1144 0ZM1294 -39Q1294 -25 1285 -15Q1276 -6 1260 -1Q1244 4 1222 4Q1200 4 1183 -2Q1166 -7 1157 -16Q1147 -26 1146 -39H1198Q1199 -35 1203 -33Q1206 -31 1212 -30Q1217 -28 1225 -28Q1235 -28 1240 -30Q1245 -31 1245 -34Q1245 -37 1241 -38Q1236 -39 1227 -40L1208 -41Q1186 -43 1174 -47Q1161 -52 1155 -59Q1149 -67 1149 -78Q1149 -92 1158 -101Q1167 -110 1182 -114Q1198 -119 1219 -119Q1239 -119 1255 -114Q1271 -108 1280 -99Q1290 -90 1292 -78H1240Q1239 -81 1236 -84Q1233 -86 1228 -87Q1223 -89 1217 -89Q1207 -89 1203 -87Q1199 -86 1199 -83Q1199 -80 1202 -79Q1204 -78 1212 -77L1237 -76Q1259 -74 1271 -70Q1284 -65 1289 -58Q1294 -50 1294 -39Z';
+
+/** A picture of a sprite by itself. 32 × 32. */
+const pictureIn = async (sprite, place) => {
+  const all = await readFile(
+    new URL(import.meta.resolve(`@playtypus/pictures/sprites/${sprite}.svg`)),
+    'utf8',
+  );
+  const [, ...pictures] = all.replace('</svg>\n', '').split(/(?=<svg x=)/);
+  return pictures[place].replace(/ x="\d+"/, ' viewBox="0 0 32 32"');
+};
+
+/** A found card of the album, with its rays. 150 × 190, around its centre. */
+const found = (picture, colour, x, y, turn) => {
+  const rays = Array.from({ length: 12 }, (_, index) => {
+    const at = (angle) =>
+      `${Math.round(200 * Math.cos(angle))} ${Math.round(200 * Math.sin(angle))}`;
+    const from = (index * Math.PI) / 6;
+    return `M0 0L${at(from)}L${at(from + Math.PI / 12)}Z`;
+  }).join('');
+  return (
+    `<g transform="translate(${x} ${y}) rotate(${turn})"><rect x="-84" y="-104" width="168" height="208" rx="28" ` +
+    `fill="#1a1040" opacity=".22" transform="translate(0 7)"/><rect x="-84" y="-104" width="168" height="208" ` +
+    `rx="28" fill="#fff"/><g clip-path="url(#card)"><path d="M-75-95h150v190h-150Z" fill="${colour}"/>` +
+    `<path d="${rays}" fill="#fff" opacity=".38"/></g><g transform="translate(-60 -60) scale(3.75)">${picture}</g></g>`
+  );
+};
+
+/**
+ * What a chat or a social network shows of a link to here: 1200 × 630. It has no words but the name, so it does in any
+ * language, and the platypus is in the middle for whoever cuts a square.
+ */
+const shared = async () => {
+  const fox = await pictureIn(
+    'animals',
+    decks.animals.pictures.findIndex(({ id }) => id === 'fox'),
+  );
+  const [rock, scissors] = await Promise.all(
+    ['rock', 'scissors'].map(async (hand) =>
+      pictureIn(
+        'signs',
+        signs.findIndex(({ id }) => id === hand),
+      ),
+    ),
+  );
+  return svg(
+    1200,
+    630,
+    `<defs><clipPath id="card"><rect x="-75" y="-95" width="150" height="190" rx="20"/></clipPath><pattern id="dots" ` +
+      `width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="8.5" fill="#ff93c6"/></pattern>` +
+      `</defs><path d="M0 0h1200v630H0Z" fill="#ffa9d3"/><path d="M0 0h1200v630H0Z" fill="url(#dots)"/>` +
+      `<path d="M0 630V550a56 56 0 0 1 56-56h1088a56 56 0 0 1 56 56v80Z" fill="#fff"/>` +
+      `<path d="${name}" fill="#1a1040" transform="translate(91 176) scale(.78)"/>` +
+      found(rock, '#ff7a66', 152, 448, -13) +
+      found(fox, '#ffd21f', 322, 410, 6) +
+      found(fox, '#ffd21f', 878, 410, -6) +
+      found(scissors, '#6cbcff', 1048, 448, 13) +
+      `<g transform="translate(415 226) scale(1.5)">${sitter()}</g>`,
+  );
+};
+
+const link = await shared();
 await Promise.all([
   writeFile(out('public/themes/album/back.svg'), svg(200, 150, back)),
   writeFile(out('public/themes/pool/back.svg'), svg(120, 120, buoy)),
@@ -194,4 +260,7 @@ await Promise.all([
   png(icon(112, 2.1), 192, 'public/icons/icon-192.png'),
   png(icon(112, 2.1), 512, 'public/icons/icon-512.png'),
   png(icon(0, 1.6), 512, 'public/icons/maskable-512.png'),
+  sharp(Buffer.from(link))
+    .png({ palette: true, quality: 95, compressionLevel: 9, effort: 10 })
+    .toFile(out('public/icons/shared.png')),
 ]);

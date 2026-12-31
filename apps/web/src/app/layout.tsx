@@ -13,6 +13,7 @@ import { css, cx } from 'styled-system/css';
 import { plausibleFrom } from '@/statistics/relay';
 import { Visits } from '@/statistics/Visits';
 import { Themed } from '@/themes/Themed';
+import { shared } from '@/ui/shared';
 import { button } from '@/ui/styles';
 
 import './globals.css';
@@ -21,9 +22,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations('app');
   return {
     title: { default: t('name'), template: `%s · ${t('name')}` },
-    description: t('tagline'),
     appleWebApp: { capable: true, title: t('name') },
-    openGraph: { title: t('name'), description: t('tagline'), type: 'website' },
+    ...(await shared(t('name'), t('tagline'))),
   };
 };
 

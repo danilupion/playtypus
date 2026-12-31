@@ -43,6 +43,36 @@ test('browser tabs and home screens have their icon', async ({ device }) => {
   }
 });
 
+test('a link in a chat has its picture and its words', async ({ request, baseURL }) => {
+  for (const [path, language, title] of [
+    ['/', 'en', 'Playtypus'],
+    ['/rooms', 'es', 'Playtypus'],
+    ['/r/ZZZZZZ', 'en', 'Come and play!'],
+    ['/r/ZZZZZZ', 'es', '¡Ven a jugar!'],
+  ] as const) {
+    const page = await request.get(path, { headers: { 'accept-language': language } });
+    const said = Object.fromEntries(
+      [...(await page.text()).matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)].map(
+        ([, name, content]) => [name, content],
+      ),
+    );
+    expect(said, path).toMatchObject({
+      'og:title': title,
+      'og:site_name': 'Playtypus',
+      'og:image': `${baseURL}/icons/shared.png`,
+      'twitter:card': 'summary_large_image',
+      'twitter:image': `${baseURL}/icons/shared.png`,
+    });
+    expect(said['og:description']).toBeTruthy();
+    const picture = await request.get(said['og:image'] ?? '');
+    expect(picture.headers()['content-type']).toBe('image/png');
+    const bytes = await picture.body();
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+    // WhatsApp leaves out the big ones.
+    expect(bytes.length).toBeLessThan(300_000);
+  }
+});
+
 for (const theme of ['Album', 'Pool']) {
   test(`every screen of a room, in the ${theme.toLowerCase()}`, async ({ device }) => {
     test.slow();
