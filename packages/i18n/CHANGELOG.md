@@ -1,5 +1,13 @@
 # @playtypus/i18n
 
+## 0.7.0
+
+### Minor Changes
+
+- 936c2bf: Zas, a new game: your card and the one in the middle have one picture in common, and whoever taps it first wins the card.
+
+  After a restart, a match with no turns waits for everyone between one card and the next too.
+
 ## 0.6.0
 
 ### Minor Changes

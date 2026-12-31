@@ -1,5 +1,18 @@
 # @playtypus/protocol
 
+## 0.6.0
+
+### Minor Changes
+
+- 936c2bf: Zas, a new game: your card and the one in the middle have one picture in common, and whoever taps it first wins the card.
+
+  After a restart, a match with no turns waits for everyone between one card and the next too.
+
+### Patch Changes
+
+- Updated dependencies [936c2bf]
+  - @playtypus/room@0.2.1
+
 ## 0.5.0
 
 ### Minor Changes
