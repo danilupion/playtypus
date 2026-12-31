@@ -4,6 +4,7 @@ import { deckIds, decks } from '@playtypus/pictures/decks';
 import { z } from 'zod';
 
 import { movements } from './living.js';
+import { type Special, specials } from './special.js';
 
 export const limits = {
   cards: { min: 12, max: 60 },
@@ -19,6 +20,8 @@ export const limits = {
   turnSeconds: { min: 10, max: 60 },
   /** Turns from one movement of the board to the next. */
   every: { min: 1, max: 5 },
+  /** Of each special card there is. */
+  each: { min: 1, max: 3 },
 } as const;
 
 const between = ({ min, max }: { min: number; max: number }): z.ZodNumber =>
@@ -34,6 +37,16 @@ const shape = z.strictObject({
   turnSeconds: between(limits.turnSeconds).nullable(),
   /** What moves by itself between turns, and every how many of them. Without it, as in older matches, nothing does. */
   living: z.exactOptional(z.strictObject({ how: z.enum(movements), every: between(limits.every) })),
+  /** Which special cards there are, and how many of each at least. Without it, there are none. */
+  special: z.exactOptional(
+    z.strictObject({
+      kinds: z
+        .array(z.enum(specials))
+        .min(1)
+        .refine((kinds) => new Set(kinds).size === kinds.length),
+      each: between(limits.each),
+    }),
+  ),
   match: z.discriminatedUnion('kind', [
     /** So many rounds: whoever wins most of them, or whoever has most points in all. */
     z.strictObject({
@@ -48,7 +61,12 @@ const shape = z.strictObject({
 export type MnemoConfig = z.infer<typeof shape>;
 
 export type MnemoReason =
-  'tooFewCards' | 'tooManyCards' | 'cardsLeftOver' | 'tooFewGroups' | 'deckTooSmall';
+  | 'tooFewCards'
+  | 'tooManyCards'
+  | 'cardsLeftOver'
+  | 'tooFewGroups'
+  | 'tooManySpecial'
+  | 'deckTooSmall';
 
 export const cardsOf = ({ rows, columns }: Pick<MnemoConfig, 'rows' | 'columns'>): number =>
   rows * columns;
@@ -75,10 +93,29 @@ export const mixOf = (cards: number): Mix => {
   return best;
 };
 
+type Dealt = Pick<MnemoConfig, 'rows' | 'columns' | 'group' | 'special'>;
+
+/**
+ * The special cards of the deck: as many of each as asked for, and one more of some if the rest wouldn't make whole
+ * groups.
+ */
+export const specialsOf = (config: Dealt): Special[] => {
+  const { group, special } = config;
+  if (!special) {
+    return [];
+  }
+  const asked = special.kinds.length * special.each;
+  const over = group === 'mixed' ? 0 : Math.max(0, cardsOf(config) - asked) % group;
+  return Array.from(
+    { length: asked + over },
+    (_, index) => special.kinds[index % special.kinds.length] as Special,
+  );
+};
+
 /** How many cards each group of the deck has. The settings say it all: it's no secret. */
-export const sizesOf = (config: Pick<MnemoConfig, 'rows' | 'columns' | 'group'>): number[] => {
+export const sizesOf = (config: Dealt): number[] => {
   const { group } = config;
-  const cards = cardsOf(config);
+  const cards = Math.max(0, cardsOf(config) - specialsOf(config).length);
   const some = (count: number, size: number): number[] => Array.from({ length: count }, () => size);
   if (group !== 'mixed') {
     return some(Math.floor(cards / group), group);
@@ -86,8 +123,7 @@ export const sizesOf = (config: Pick<MnemoConfig, 'rows' | 'columns' | 'group'>)
   const { pairs, threes, fours } = mixOf(cards);
   return [...some(pairs, 2), ...some(threes, 3), ...some(fours, 4)];
 };
-export const groupsOf = (config: Pick<MnemoConfig, 'rows' | 'columns' | 'group'>): number =>
-  sizesOf(config).length;
+export const groupsOf = (config: Dealt): number => sizesOf(config).length;
 
 /** Why these settings can't be played, or wouldn't be worth it, and the setting to blame. */
 const problem = (config: MnemoConfig): { reason: MnemoReason; at: keyof MnemoConfig } | null => {
@@ -98,11 +134,14 @@ const problem = (config: MnemoConfig): { reason: MnemoReason; at: keyof MnemoCon
   if (cards > limits.cards.max) {
     return { reason: 'tooManyCards', at: 'rows' };
   }
-  if (config.group !== 'mixed' && cards % config.group !== 0) {
+  if (specialsOf(config).length * 2 > cards) {
+    return { reason: 'tooManySpecial', at: 'special' };
+  }
+  if (config.group !== 'mixed' && !config.special && cards % config.group !== 0) {
     return { reason: 'cardsLeftOver', at: 'group' };
   }
   if (groupsOf(config) < limits.groups) {
-    return { reason: 'tooFewGroups', at: 'group' };
+    return { reason: 'tooFewGroups', at: config.special ? 'special' : 'group' };
   }
   return groupsOf(config) > decks[config.deck].pictures.length
     ? { reason: 'deckTooSmall', at: 'deck' }
@@ -134,6 +173,11 @@ export const mnemoPresets: readonly { readonly id: string; readonly config: Mnem
   { id: 'clocks', config: { ...classic, deck: 'clocks' } },
   { id: 'mixed', config: { ...classic, group: 'mixed' } },
   { id: 'earthquake', config: { ...classic, living: { how: 'both', every: 2 } } },
+  // The classic's pairs, and one of each special card among them.
+  {
+    id: 'minefield',
+    config: { ...classic, columns: 6, special: { kinds: [...specials], each: 1 } },
+  },
 ];
 
 /** Nobody should be left without a group to find. */

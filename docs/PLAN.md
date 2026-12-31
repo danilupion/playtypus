@@ -138,6 +138,12 @@ In this order, each one released by itself:
   go on, and pages from before are told to reload. Still to do, if we like it: the board that turns, and found cards that
   are replaced.
 - To try it: in a room, Change, Earthquake. For a lot of it: Quick, More options, One or the other, After every turn.
+- **The special cards:** the six of them, each with its picture, its sound and a line that says what it does this time
+  ("Leo misses the next turn"). Used ones stay on the board, faded. A peek leaves the server only for whoever peeks: the
+  harness catches one that everyone sees, and a test reads all that the other phone is sent. On a shared phone the two
+  cards stay covered until a finger, or a key, is held down on one of them, for three seconds at most. Matches being
+  played go on, and pages from before are told to reload.
+- To try it: in a room, Change, Minefield. For a lot of them: Quick, More options, choose some, and 3 of each.
 
 **Checks:** the harness over every preset and thousands of random settings, since what breaks here is combinations; the
 leak test above all, for peek.

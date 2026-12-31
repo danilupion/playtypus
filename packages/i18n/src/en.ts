@@ -185,6 +185,7 @@ export const en = {
       clocks: 'Clocks',
       mixed: 'Mixed bag',
       earthquake: 'Earthquake',
+      minefield: 'Minefield',
     },
     summary: {
       groups:
@@ -196,6 +197,7 @@ export const en = {
         shift: '{every, plural, one {a row shifts every turn} other {a row shifts every # turns}}',
         both: '{every, plural, one {the board moves every turn} other {the board moves every # turns}}',
       },
+      special: '{count, plural, one {# special card} other {# special cards}}',
       rounds: '{rounds} rounds',
       points: '{rounds} rounds, by points',
       first: 'first to win {wins}',
@@ -218,6 +220,9 @@ export const en = {
       both: 'One or the other',
       every: 'It moves',
       turns: '{every, plural, one {After every turn} other {Every # turns}}',
+      special: 'Special cards, hidden among the others',
+      specialToo: 'And {count, plural, one {# special card} other {# special cards}}.',
+      each: 'Of each, at least',
       match: 'A match is',
       rounds: '{rounds, plural, one {# round} other {# rounds}}',
       points: '{rounds} rounds, most points',
@@ -228,6 +233,7 @@ export const en = {
       tooManyCards: 'That’s too many cards: 60 at most.',
       cardsLeftOver:
         'The cards can’t be shared out in groups of that size: some would be left over.',
+      tooManySpecial: 'That’s too many special cards: half of them at most.',
       tooFewGroups: 'There must be at least 4 groups to find.',
       deckTooSmall: 'There aren’t enough different pictures for that many cards.',
     },
@@ -237,6 +243,7 @@ export const en = {
       up: '{place}, {picture}',
       upOf: '{place}, {picture}, one of {size}',
       found: '{place}, {picture}, found by {name}',
+      used: '{place}, {picture}, used up',
     },
     turn: {
       mine: 'Your turn, {name}',
@@ -251,7 +258,64 @@ export const en = {
       theirs:
         'Looking for {group, select, 2 {a pair} 3 {three of a kind} other {{count} of a kind}}',
       missed: 'Not this time! Remember them',
+      joker: 'With the joker, the next card brings its whole group',
     },
+    special: {
+      title: '{special}!',
+      bomb: {
+        name: 'Bomb',
+        does: 'Your turn ends, and the last group you got goes face down again.',
+        now: '{name}’s turn ends, and the last group they got goes face down again',
+        nothing: '{name}’s turn ends',
+      },
+      joker: {
+        name: 'Joker',
+        does: 'Completes the group of the card it’s turned over with, and it’s all yours.',
+        now: 'It completes the group, and {name} gets it all',
+        alone: 'The next card {name} turns over brings its whole group',
+      },
+      peek: {
+        name: 'Peek',
+        does: 'Choose two cards that only you see, for three seconds.',
+        now: '{name} can look at two cards, and nobody else sees them',
+      },
+      steal: {
+        name: 'Magnet',
+        does: 'Take a group that somebody else found.',
+        now: '{name} can take a group from somebody else',
+        nothing: 'But nobody else has a group to take yet',
+      },
+      skip: {
+        name: 'Snooze',
+        does: 'The next player misses a turn.',
+        now: '{next} misses the next turn',
+      },
+      shuffle: {
+        name: 'Tornado',
+        does: 'All the cards that are face down change places.',
+        now: 'All the cards that are face down change places',
+      },
+    },
+    peek: {
+      mine: 'Choose two cards. Only you will see them',
+      more: 'And another one',
+      theirs: 'Choosing two cards to peek at',
+      look: 'Quick, {name}, look!',
+      quick: 'Three seconds, and only you see them',
+      onlyYou: 'Only {name} can look!',
+      hold: 'Hold a finger down on one of them to see both',
+      looking: '{name} is peeking',
+      where: 'At {places}. Nobody else sees them',
+    },
+    steal: {
+      mine: 'Choose a group to take. It’ll be yours',
+      theirs: 'Choosing a group to take',
+    },
+    shuffling: {
+      title: 'All change!',
+      text: 'Forget where they were: the cards change places',
+    },
+    misses: 'misses a turn',
     moving: {
       title: 'Eyes on the board!',
       swap: '{one} and {other} swap places',
@@ -271,6 +335,10 @@ export const en = {
       found: '{name} found {picture}.',
       missed: 'They don’t match.',
       left: '{name} has left the match.',
+      special: '{place}, {special}. {text}.',
+      lost: '{name} loses a group.',
+      stolen: '{name} takes {picture} from {from}.',
+      skipped: '{name} misses this turn.',
     },
   },
   knockout: {
@@ -403,7 +471,7 @@ export const en = {
     pictures: 'The pictures on the cards',
     deck: '{deck}: <a>{source}</a>, under <l>{licence}</l>',
     by: 'by {authors}',
-    signs: 'Reactions and hands: <a>{source}</a>, under <l>{licence}</l>',
+    signs: 'Reactions, hands and special cards: <a>{source}</a>, under <l>{licence}</l>',
     ours: 'The platypuses, the players’ stickers and towels, and the icon are ours.',
     games: 'The games',
     spock:

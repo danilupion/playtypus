@@ -73,12 +73,15 @@ else is optional, set by the host, with named presets on top.
   and every how many turns. In a row that shifts every card goes one place along, found ones too, and the one at the end
   goes round to the other. The reshuffle card is the one-off version of it.
 - **Special cards are hidden on the board among the others,** and work when someone turns them over. Nobody holds one.
+  After any of them but the bomb, the turn goes on. The host says which ones there are and how many of each, up to half
+  of the board; there may be one or two more, so that every group is whole. The round ends with the last group, even if
+  a special card is still face down.
   - **Bomb:** your turn ends, and the last group you found is turned face down again.
   - **Joker:** completes the group of the card it's turned over with, and the whole group is yours.
   - **Peek:** choose two cards that only you see for three seconds (on a shared phone, while you hold your finger down).
   - **Steal:** a group another player found becomes yours, and changes to your mark.
   - **Skip:** the next player loses a turn.
-  - **Reshuffle:** the cards still face down change places.
+  - **Reshuffle:** the cards still face down change places, and nobody can follow them.
 - **Presets, to begin with:** Classic; Threes; Quick (12 cards, 10 seconds a turn); Marathon (60 cards); Clocks (the
   cruel deck); Mixed bag (mixed groups); Earthquake (living board); Minefield (special cards); Frenzy (real time).
 - **The board has the same rows and columns on every screen,** phone or TV. "The one at C4" means the same to everyone,

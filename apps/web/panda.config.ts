@@ -109,6 +109,15 @@ export default defineConfig({
               'calc(var(--across) * (100% + var(--gap))) calc(var(--down) * (100% + var(--gap)))',
           },
         },
+        gather: {
+          '45%, 55%': {
+            translate:
+              'calc(var(--across) * (100% + var(--gap))) calc(var(--down) * (100% + var(--gap)))',
+            scale: '0.9',
+            rotate: '180deg',
+          },
+          to: { rotate: '360deg' },
+        },
         lift: { '25%, 75%': { scale: '1.12' } },
         dip: { '25%, 75%': { scale: '0.92' } },
       },

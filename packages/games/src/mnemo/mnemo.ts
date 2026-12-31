@@ -7,13 +7,22 @@ import { z } from 'zod';
 import type { MnemoConfig } from './config.js';
 import type { Movement } from './living.js';
 
-import { mnemoConfig, mnemoPresets, mnemoSeating, sizesOf } from './config.js';
+import { mnemoConfig, mnemoPresets, mnemoSeating, sizesOf, specialsOf } from './config.js';
 import { afterMoving, drawMovement, movement } from './living.js';
+import { faceOf, type Special, specialOf } from './special.js';
 
 /** How long the cards of a miss stay face up, for everyone to learn them. */
 export const MISS_MS = 1_500;
 /** How long the board takes to move: whatever was open closes first, and then it's slow enough to follow. */
 export const MOVE_MS = 2_200;
+/** How long a special card is up, saying what it does, before it does it. */
+export const SPECIAL_MS = 2_200;
+/** The longest anyone can peek. Their device says they're done after `LOOK_MS`: it knows when they began to look. */
+export const PEEK_MS = 12_000;
+/** How many cards a peek is worth. */
+const PEEKS = 2;
+/** How long the cards take to change places when they all do. */
+export const SHUFFLE_MS = 2_000;
 /** How long the end of a round stays on screen before the next is dealt. */
 export const ROUND_MS = 6_000;
 
@@ -27,6 +36,39 @@ const phase = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('miss'), seat, open: z.array(place), until: z.number() }),
   /** The board moves before `seat` plays. Until it's done, the cards are where they were. */
   z.object({ kind: z.literal('moving'), seat, move: movement, until: z.number() }),
+  /** `card` is special, and everyone reads what it's about to do. */
+  z.object({
+    kind: z.literal('special'),
+    seat,
+    open: z.array(place),
+    card: place,
+    until: z.number(),
+  }),
+  /** They choose which cards to peek at. */
+  z.object({
+    kind: z.literal('peek'),
+    seat,
+    open: z.array(place),
+    chosen: z.array(place),
+    until: z.number().nullable(),
+  }),
+  /** They look at them. The others only know which ones they are. */
+  z.object({
+    kind: z.literal('peeking'),
+    seat,
+    open: z.array(place),
+    chosen: z.array(place),
+    until: z.number(),
+  }),
+  /** They choose a group that somebody else found. */
+  z.object({
+    kind: z.literal('steal'),
+    seat,
+    open: z.array(place),
+    until: z.number().nullable(),
+  }),
+  /** Every card that's face down changes places. Nobody is told where to. */
+  z.object({ kind: z.literal('shuffling'), seat, open: z.array(place), until: z.number() }),
   z.object({ kind: z.literal('roundOver'), until: z.number() }),
   z.object({ kind: z.literal('over') }),
 ]);
@@ -46,11 +88,19 @@ const mnemoState = z.object({
   points: z.record(seat, z.number().int()),
   /** Turns since the board last moved, if it's one that does. */
   calm: z.exactOptional(z.number().int().min(0)),
+  /** With special cards: the groups that are found, by their face, the last one last; and who's to miss a turn. */
+  got: z.exactOptional(z.array(z.string())),
+  missing: z.exactOptional(z.array(seat)),
   phase,
 });
 export type MnemoState = z.infer<typeof mnemoState>;
 
-const mnemoMove = z.strictObject({ kind: z.literal('turnOver'), card: place });
+const mnemoMove = z.discriminatedUnion('kind', [
+  /** Or choose it, when what there is to do is choose. */
+  z.strictObject({ kind: z.literal('turnOver'), card: place }),
+  /** Done peeking. */
+  z.strictObject({ kind: z.literal('seen') }),
+]);
 export type MnemoMove = z.infer<typeof mnemoMove>;
 
 export type MnemoEvent =
@@ -68,6 +118,23 @@ export type MnemoEvent =
   | { readonly kind: 'missed'; readonly seat: SeatId; readonly cards: readonly number[] }
   | { readonly kind: 'closed'; readonly cards: readonly number[] }
   | { readonly kind: 'moving'; readonly move: Movement }
+  | {
+      readonly kind: 'special';
+      readonly seat: SeatId;
+      readonly card: number;
+      readonly special: Special;
+    }
+  /** A group is nobody's again. */
+  | { readonly kind: 'lost'; readonly seat: SeatId; readonly cards: readonly number[] }
+  | { readonly kind: 'peeking'; readonly seat: SeatId; readonly cards: readonly number[] }
+  | {
+      readonly kind: 'stolen';
+      readonly seat: SeatId;
+      readonly from: SeatId;
+      readonly cards: readonly number[];
+    }
+  | { readonly kind: 'skipped'; readonly seat: SeatId }
+  | { readonly kind: 'shuffling' }
   | { readonly kind: 'roundOver'; readonly winners: readonly SeatId[] }
   | { readonly kind: 'left'; readonly seat: SeatId };
 
@@ -82,6 +149,7 @@ export interface MnemoView {
     readonly face: string | null;
     /** How many there are of it, once it shows. */
     readonly size: number | null;
+    /** Of a special card, who turned it over: it's used up. */
     readonly finder: SeatId | null;
   }[];
   readonly phase: MnemoState['phase'];
@@ -92,6 +160,8 @@ export interface MnemoView {
     readonly round: number;
     readonly points: number;
     readonly wins: number;
+    /** Their next turn isn't going to be. */
+    readonly misses: boolean;
   }[];
 }
 
@@ -106,41 +176,72 @@ const sizeOf = ({ cards }: MnemoState, face: string): number =>
 
 /** A point for every card of a group after the first. */
 const roundPoints = (state: MnemoState, id: SeatId): number => {
-  const found = state.cards.filter((card) => card.finder === id).map(({ face }) => face);
+  const found = state.cards
+    .filter(({ face, finder }) => finder === id && specialOf(face) === null)
+    .map(({ face }) => face);
   return found.length - new Set(found).size;
 };
 
 const deal = (config: MnemoConfig, { random }: Moment): MnemoState['cards'] => {
   const pictures = random.shuffle(decks[config.deck].pictures);
   return random
-    .shuffle(
-      sizesOf(config).flatMap((size, group) =>
+    .shuffle([
+      ...sizesOf(config).flatMap((size, group) =>
         Array.from({ length: size }, () => pictures[group]?.id ?? ''),
       ),
-    )
+      ...specialsOf(config).map(faceOf),
+    ])
     .map((face) => ({ face, finder: null }));
 };
 
-const turnOf = (state: MnemoState, id: SeatId, { now }: Moment): MnemoState['phase'] => ({
+const turnOf = (
+  state: MnemoState,
+  id: SeatId,
+  { now }: Moment,
+  open: readonly number[] = [],
+): MnemoState['phase'] => ({
   kind: 'turn',
   seat: id,
-  open: [],
+  open: [...open],
   until: state.config.turnSeconds === null ? null : now + state.config.turnSeconds * 1000,
 });
 
 const after = (state: MnemoState, id: SeatId): SeatId | null =>
   nextInTurn(state.seats, state.seats.indexOf(id), (other) => !state.gone.includes(other));
 
-/** Nothing has moved yet on this board. */
-const calmed = ({ living }: MnemoConfig): Pick<MnemoState, 'calm'> => (living ? { calm: 0 } : {});
+/** What a round begins with, besides its cards: nothing has moved yet, and nobody has got anything. */
+const fresh = ({ living, special }: MnemoConfig): Pick<MnemoState, 'calm' | 'got' | 'missing'> => ({
+  ...(living ? { calm: 0 } : {}),
+  ...(special ? { got: [], missing: [] } : {}),
+});
+
+/** Whose turn is next, past those who miss theirs. Null if there's nobody. */
+const nextOf = (
+  state: MnemoState,
+  from: SeatId,
+): { next: SeatId | null; skipped: SeatId[]; missing: SeatId[] } => {
+  const missing = [...(state.missing ?? [])];
+  const skipped: SeatId[] = [];
+  let next = after(state, from);
+  while (next !== null && missing.includes(next)) {
+    missing.splice(missing.indexOf(next), 1);
+    skipped.push(next);
+    next = after(state, next);
+  }
+  return { next, skipped, missing };
+};
 
 /** The turn moves on, and whatever was open closes. On a living board, something may move first. */
-const pass = (state: MnemoState, from: SeatId, open: readonly number[], at: Moment): Told => {
-  const next = after(state, from);
+const pass = (before: MnemoState, from: SeatId, open: readonly number[], at: Moment): Told => {
+  const { next, skipped, missing } = nextOf(before, from);
   if (next === null) {
-    return { state: { ...state, phase: { kind: 'over' } }, events: [] };
+    return { state: { ...before, phase: { kind: 'over' } }, events: [] };
   }
-  const closed: MnemoEvent[] = open.length > 0 ? [{ kind: 'closed', cards: open }] : [];
+  const state: MnemoState = before.missing ? { ...before, missing } : before;
+  const closed: MnemoEvent[] = [
+    ...(open.length > 0 ? [{ kind: 'closed' as const, cards: open }] : []),
+    ...skipped.map((seat) => ({ kind: 'skipped' as const, seat })),
+  ];
   const { living, columns } = state.config;
   const calm = (state.calm ?? 0) + 1;
   if (!living || calm < living.every) {
@@ -170,6 +271,143 @@ const settle = (state: MnemoState, next: SeatId, move: Movement, at: Moment): To
   },
   events: [{ kind: 'turn', seat: next }],
 });
+
+/** The turn goes on where it was, with its clock started anew. */
+const goOn = (state: MnemoState, id: SeatId, open: readonly number[], at: Moment): MnemoState => ({
+  ...state,
+  phase: turnOf(state, id, at, open),
+});
+
+/** The jokers among the cards that are open: nothing else that's special stays open. */
+const jokersIn = ({ cards }: MnemoState, open: readonly number[]): number[] =>
+  open.filter((index) => specialOf(cards[index]?.face) !== null);
+
+/** Where the cards nobody has turned over yet are. */
+const downIn = ({ cards }: MnemoState, open: readonly number[]): number[] =>
+  cards.flatMap(({ finder }, index) => (finder === null && !open.includes(index) ? [index] : []));
+
+const placesOf = ({ cards }: MnemoState, face: string): number[] =>
+  cards.flatMap((card, index) => (card.face === face ? [index] : []));
+
+/** Those cards are somebody's, or nobody's. */
+const give = (
+  cards: MnemoState['cards'],
+  places: readonly number[],
+  finder: SeatId | null,
+): MnemoState['cards'] =>
+  cards.map((card, index) => (places.includes(index) ? { ...card, finder } : card));
+
+/** A group somebody else found. */
+const canSteal = ({ face, finder }: MnemoState['cards'][number], id: SeatId): boolean =>
+  finder !== null && finder !== id && specialOf(face) === null;
+
+/** What a group that changes hands does to the list of them. */
+const gotLast = ({ got }: MnemoState, face: string): Pick<MnemoState, 'got'> =>
+  got ? { got: [...got.filter((other) => other !== face), face] } : {};
+
+/** A whole group is found, with whatever jokers helped. Whoever finds one goes again, until there are none left. */
+const find = (
+  state: MnemoState,
+  id: SeatId,
+  face: string,
+  jokers: readonly number[],
+  at: Moment,
+): Told => {
+  const cards = placesOf(state, face);
+  const found: MnemoState = {
+    ...state,
+    cards: give(state.cards, [...cards, ...jokers], id),
+    ...gotLast(state, face),
+    phase: turnOf(state, id, at),
+  };
+  const events: MnemoEvent[] = [{ kind: 'found', seat: id, cards }];
+  if (found.cards.some((card) => card.finder === null && specialOf(card.face) === null)) {
+    return { state: found, events };
+  }
+  const ended = endRound(found, at);
+  return { state: ended.state, events: [...events, ...ended.events] };
+};
+
+/** The cards that are face down, in any other order. */
+const shuffled = (state: MnemoState, open: readonly number[], { random }: Moment): MnemoState => {
+  const down = downIn(state, open);
+  const faces = random.shuffle(down.map((index) => state.cards[index]?.face ?? ''));
+  const dealt = new Map(down.map((index, order) => [index, faces[order] ?? '']));
+  return {
+    ...state,
+    cards: state.cards.map((card, index) => ({ ...card, face: dealt.get(index) ?? card.face })),
+  };
+};
+
+/** Everyone has read what the special card does: it does it. */
+const work = (
+  state: MnemoState,
+  { seat: id, open, card }: Extract<MnemoState['phase'], { kind: 'special' }>,
+  at: Moment,
+): Told => {
+  const on = goOn(state, id, open, at);
+  const until = mnemo.deadline(on);
+  switch (specialOf(state.cards[card]?.face)) {
+    case 'bomb': {
+      const face = state.got?.findLast((each) =>
+        state.cards.some((other) => other.face === each && other.finder === id),
+      );
+      if (face === undefined) {
+        return pass(state, id, open, at);
+      }
+      const cards = placesOf(state, face);
+      const passed = pass(
+        {
+          ...state,
+          cards: give(state.cards, cards, null),
+          got: (state.got ?? []).filter((each) => each !== face),
+        },
+        id,
+        open,
+        at,
+      );
+      return { state: passed.state, events: [{ kind: 'lost', seat: id, cards }, ...passed.events] };
+    }
+    case 'joker': {
+      const mate = open
+        .map((index) => state.cards[index]?.face ?? '')
+        .find((face) => !specialOf(face));
+      // By itself, it waits for the next card.
+      return mate === undefined
+        ? { state: on, events: [] }
+        : find(state, id, mate, jokersIn(state, open), at);
+    }
+    case 'peek':
+      return {
+        state: { ...state, phase: { kind: 'peek', seat: id, open, chosen: [], until } },
+        events: [],
+      };
+    case 'steal':
+      return {
+        state: state.cards.some((other) => canSteal(other, id))
+          ? { ...state, phase: { kind: 'steal', seat: id, open, until } }
+          : on,
+        events: [],
+      };
+    case 'skip': {
+      const next = after(state, id);
+      return {
+        state: next === null ? on : { ...on, missing: [...(on.missing ?? []), next] },
+        events: [],
+      };
+    }
+    case 'shuffle':
+      return {
+        state: {
+          ...state,
+          phase: { kind: 'shuffling', seat: id, open, until: at.now + SHUFFLE_MS },
+        },
+        events: [{ kind: 'shuffling' }],
+      };
+    case null:
+      return { state: on, events: [] };
+  }
+};
 
 const byPoints = (state: MnemoState, a: SeatId, b: SeatId): number =>
   (state.points[b] ?? 0) - (state.points[a] ?? 0);
@@ -212,7 +450,7 @@ const nextRound = (state: MnemoState, at: Moment): Told => {
       round,
       opener,
       cards: deal(state.config, at),
-      ...calmed(state.config),
+      ...fresh(state.config),
       phase: turnOf(state, opener, at),
     },
     events: [
@@ -243,7 +481,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       opener,
       wins: none,
       points: none,
-      ...calmed(config),
+      ...fresh(config),
       phase: { kind: 'over' },
     };
     return {
@@ -256,14 +494,68 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
   },
 
   play(state, id, move, at) {
-    if (state.phase.kind !== 'turn' || state.phase.seat !== id) {
+    const { phase: now } = state;
+    if (!('open' in now) || !mnemo.waiting(state).includes(id)) {
       return { refused: 'notYourTurn' };
     }
+    if (now.kind === 'peeking' || move.kind === 'seen') {
+      return now.kind === 'peeking' && move.kind === 'seen'
+        ? { state: goOn(state, id, now.open, at), events: [] }
+        : { refused: 'notNow' };
+    }
     const card = state.cards[move.card];
-    if (!card || card.finder !== null || state.phase.open.includes(move.card)) {
+    if (now.kind === 'steal') {
+      if (!card || card.finder === null || !canSteal(card, id)) {
+        return { refused: 'notThatCard' };
+      }
+      const cards = placesOf(state, card.face);
+      return {
+        state: goOn(
+          { ...state, cards: give(state.cards, cards, id), ...gotLast(state, card.face) },
+          id,
+          now.open,
+          at,
+        ),
+        events: [{ kind: 'stolen', seat: id, from: card.finder, cards }],
+      };
+    }
+    const taken = now.kind === 'peek' ? [...now.open, ...now.chosen] : now.open;
+    if (!card || card.finder !== null || taken.includes(move.card)) {
       return { refused: 'notThatCard' };
     }
-    const open = [...state.phase.open, move.card];
+    if (now.kind === 'peek') {
+      const chosen = [...now.chosen, move.card];
+      // Two, or the only one there is.
+      return chosen.length < Math.min(PEEKS, downIn(state, now.open).length)
+        ? { state: { ...state, phase: { ...now, chosen } }, events: [] }
+        : {
+            state: {
+              ...state,
+              phase: { kind: 'peeking', seat: id, open: now.open, chosen, until: at.now + PEEK_MS },
+            },
+            events: [{ kind: 'peeking', seat: id, cards: chosen }],
+          };
+    }
+    const special = specialOf(card.face);
+    if (special) {
+      // A joker is open like any other, until it finds its group. The rest are used up from now on.
+      const isJoker = special === 'joker';
+      return {
+        state: {
+          ...state,
+          cards: isJoker ? state.cards : give(state.cards, [move.card], id),
+          phase: {
+            kind: 'special',
+            seat: id,
+            open: isJoker ? [...now.open, move.card] : now.open,
+            card: move.card,
+            until: at.now + SPECIAL_MS,
+          },
+        },
+        events: [{ kind: 'special', seat: id, card: move.card, special }],
+      };
+    }
+    const open = [...now.open, move.card];
     const size = sizeOf(state, card.face);
     const turned: MnemoEvent = {
       kind: 'turnedOver',
@@ -273,6 +565,11 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       size,
     };
 
+    const jokers = jokersIn(state, open);
+    if (jokers.length > 0) {
+      const found = find(state, id, card.face, jokers, at);
+      return { state: found.state, events: [turned, ...found.events] };
+    }
     if (open.some((other) => state.cards[other]?.face !== card.face)) {
       return {
         state: { ...state, phase: { kind: 'miss', seat: id, open, until: at.now + MISS_MS } },
@@ -280,34 +577,35 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       };
     }
     if (open.length < size) {
-      return { state: { ...state, phase: { ...state.phase, open } }, events: [turned] };
+      return { state: { ...state, phase: { ...now, open } }, events: [turned] };
     }
-    const found: MnemoState = {
-      ...state,
-      cards: state.cards.map((other, index) =>
-        open.includes(index) ? { ...other, finder: id } : other,
-      ),
-      // Whoever finds a group goes again, with the clock started anew.
-      phase: turnOf(state, id, at),
-    };
-    const events: MnemoEvent[] = [turned, { kind: 'found', seat: id, cards: open }];
-    if (found.cards.some((other) => other.finder === null)) {
-      return { state: found, events };
-    }
-    const ended = endRound(found, at);
-    return { state: ended.state, events: [...events, ...ended.events] };
+    const found = find(state, id, card.face, [], at);
+    return { state: found.state, events: [turned, ...found.events] };
   },
 
-  waiting: ({ phase: now }) => (now.kind === 'turn' ? [now.seat] : []),
+  waiting: ({ phase: now }) =>
+    now.kind === 'turn' || now.kind === 'peek' || now.kind === 'peeking' || now.kind === 'steal'
+      ? [now.seat]
+      : [],
   deadline: ({ phase: now }) => (now.kind === 'over' ? null : now.until),
 
   timeout(state, at) {
     switch (state.phase.kind) {
       case 'turn':
       case 'miss':
+      case 'peek':
+      case 'steal':
         return pass(state, state.phase.seat, state.phase.open, at);
       case 'moving':
         return settle(state, state.phase.seat, state.phase.move, at);
+      case 'special':
+        return work(state, state.phase, at);
+      case 'peeking':
+        return { state: goOn(state, state.phase.seat, state.phase.open, at), events: [] };
+      case 'shuffling': {
+        const { seat: id, open } = state.phase;
+        return { state: goOn(shuffled(state, open, at), id, open, at), events: [] };
+      }
       case 'roundOver':
         return nextRound(state, at);
       case 'over':
@@ -316,7 +614,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
   },
 
   skip(state, id, at) {
-    return state.phase.kind === 'turn' && state.phase.seat === id
+    return 'open' in state.phase && mnemo.waiting(state).includes(id)
       ? pass(state, id, state.phase.open, at)
       : { state, events: [] };
   },
@@ -325,13 +623,19 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
     if (state.gone.includes(id) || state.phase.kind === 'over') {
       return { state, events: [] };
     }
-    const left: MnemoState = { ...state, gone: [...state.gone, id] };
+    const left: MnemoState = {
+      ...state,
+      gone: [...state.gone, id],
+      ...(state.missing ? { missing: state.missing.filter((other) => other !== id) } : {}),
+    };
     const events: MnemoEvent[] = [{ kind: 'left', seat: id }];
     if (playing(left).length < 2) {
       return { state: { ...left, phase: { kind: 'over' } }, events };
     }
-    if (left.phase.kind === 'turn' && left.phase.seat === id) {
-      const passed = pass(left, id, left.phase.open, at);
+    if ('open' in left.phase && left.phase.kind !== 'miss' && left.phase.seat === id) {
+      // Whatever they were at is left there, but for cards already on the move.
+      const { kind, open } = left.phase;
+      const passed = pass(kind === 'shuffling' ? shuffled(left, open, at) : left, id, open, at);
       return { state: passed.state, events: [...events, ...passed.events] };
     }
     if (left.phase.kind === 'moving' && left.phase.seat === id) {
@@ -356,8 +660,11 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
     return state.gone.length > 0 ? [...places, state.gone] : places;
   },
 
-  view(state) {
-    const open = 'open' in state.phase ? state.phase.open : [];
+  view(state, viewer) {
+    const { phase: now } = state;
+    const open = 'open' in now ? now.open : [];
+    // The only thing on this board that isn't for everyone.
+    const peeked = now.kind === 'peeking' && viewer.seats.includes(now.seat) ? now.chosen : [];
     return {
       rows: state.config.rows,
       columns: state.config.columns,
@@ -366,8 +673,8 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       match: state.config.match,
       round: state.round,
       cards: state.cards.map(({ face, finder }, index) =>
-        finder !== null || open.includes(index)
-          ? { face, size: sizeOf(state, face), finder }
+        finder !== null || open.includes(index) || peeked.includes(index)
+          ? { face, size: specialOf(face) ? null : sizeOf(state, face), finder }
           : { face: null, size: null, finder },
       ),
       phase: state.phase,
@@ -377,6 +684,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
         round: roundPoints(state, id),
         points: state.points[id] ?? 0,
         wins: state.wins[id] ?? 0,
+        misses: state.missing?.includes(id) ?? false,
       })),
     };
   },

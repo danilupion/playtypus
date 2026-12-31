@@ -6,18 +6,21 @@ import {
   type MnemoConfig,
   mnemoConfig,
   type MnemoReason,
+  specialsOf,
 } from '@playtypus/games/mnemo/config';
 import { movements } from '@playtypus/games/mnemo/living';
+import { type Special, specials } from '@playtypus/games/mnemo/special';
 import { deckIds, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
 import { css } from 'styled-system/css';
 
-import { Choice } from '@/ui/Choice';
-import { CardPicture } from '@/ui/Sprite';
+import { Choice, Choices } from '@/ui/Choice';
+import { CardPicture, Sign } from '@/ui/Sprite';
 import { Stepper } from '@/ui/Stepper';
 
 const TURNS = [null, 10, 15, 20, 30, 45, 60] as const;
 const EVERY = [1, 2, 3, 5] as const;
+const EACH = [1, 2, 3] as const;
 const MATCHES = {
   one: { kind: 'rounds', rounds: 1, by: 'rounds' },
   three: { kind: 'rounds', rounds: 3, by: 'rounds' },
@@ -49,6 +52,7 @@ export const Settings = ({
 }) => {
   const t = useTranslations('mnemo.settings');
   const reasons = useTranslations('mnemo.reasons');
+  const says = useTranslations('mnemo.special');
   const locale = useLocale();
   const set = (change: Partial<MnemoConfig>): void => {
     onChange({ ...config, ...change });
@@ -57,6 +61,10 @@ export const Settings = ({
     // A board that stays still says nothing of it, as those from before there was another.
     const { living: _, ...still } = config;
     onChange(living ? { ...still, living } : still);
+  };
+  const have = (kinds: Special[], each: number): void => {
+    const { special: _, ...plain } = config;
+    onChange(kinds.length > 0 ? { ...plain, special: { kinds, each } } : plain);
   };
   const reason = whyNot(config);
   const matchLabel = (id: MatchId): string => {
@@ -68,9 +76,12 @@ export const Settings = ({
   };
   const whatThereIs = (): string => {
     const cards = cardsOf(config);
-    return config.group === 'mixed'
-      ? t('mix', { cards, ...mixOf(cards) })
-      : t('cards', { cards, groups: groupsOf(config) });
+    const special = specialsOf(config).length;
+    const groups =
+      config.group === 'mixed'
+        ? t('mix', { cards, ...mixOf(cards - special) })
+        : t('cards', { cards, groups: groupsOf(config) });
+    return special > 0 ? `${groups} ${t('specialToo', { count: special })}` : groups;
   };
   const numbers = Array.from(
     { length: limits.group.max - limits.group.min + 1 },
@@ -161,6 +172,40 @@ export const Settings = ({
           value={String(config.living.every)}
           onChange={(every) => {
             live({ how: config.living?.how ?? 'both', every: Number(every) });
+          }}
+        />
+      )}
+      <Choices
+        legend={t('special')}
+        className={css({ display: 'grid', gap: '2' })}
+        optionClass={css({ justifyContent: 'start', textAlign: 'left', py: '1.5' })}
+        options={specials.map((kind) => ({
+          value: kind,
+          label: (
+            <>
+              <Sign sign={kind} className={css({ w: '9' })} />
+              <span>
+                <b className={css({ fontWeight: '800' })}>{says(`${kind}.name`)}</b>
+                <span className={css({ display: 'block', fontSize: 'sm', fontWeight: '600' })}>
+                  {says(`${kind}.does`)}
+                </span>
+              </span>
+            </>
+          ),
+        }))}
+        values={config.special?.kinds ?? []}
+        onChange={(kinds) => {
+          have(kinds, config.special?.each ?? 1);
+        }}
+      />
+      {config.special && (
+        <Choice
+          name="each"
+          legend={t('each')}
+          options={EACH.map((each) => ({ value: String(each), label: each }))}
+          value={String(config.special.each)}
+          onChange={(each) => {
+            have(config.special?.kinds ?? [], Number(each));
           }}
         />
       )}

@@ -1,4 +1,4 @@
-/** Pictures that aren't cards: the quick reactions, and the hands of Knockout. All of them Fluent Emoji's. */
+/** Pictures that no deck has: the quick reactions, Knockout's hands and Mnemo's special cards. All Fluent Emoji's. */
 const names = {
   laugh: 'face-with-tears-of-joy',
   wow: 'astonished-face',
@@ -11,6 +11,12 @@ const names = {
   scissors: 'victory-hand',
   lizard: 'lizard',
   spock: 'vulcan-salute',
+  bomb: 'bomb',
+  joker: 'joker',
+  peek: 'magnifying-glass-tilted-left',
+  steal: 'magnet',
+  skip: 'sleeping-face',
+  shuffle: 'tornado',
 } as const;
 
 export type SignId = keyof typeof names;

@@ -1,4 +1,4 @@
-import type { SeatId } from '@playtypus/engine/game';
+import type { SeatId, Viewer } from '@playtypus/engine/game';
 import type { AnyTrial, Trial } from '@playtypus/engine/testing/harness';
 
 import { deckIds } from '@playtypus/pictures/decks';
@@ -19,10 +19,15 @@ import { hands } from '../knockout/knockout.js';
 import { cardsOf, limits, mnemoConfig } from '../mnemo/config.js';
 import { movements } from '../mnemo/living.js';
 import { mnemo } from '../mnemo/mnemo.js';
+import { specialOf, specials } from '../mnemo/special.js';
 
-const shows = (state: MnemoState, index: number): boolean =>
-  state.cards[index]?.finder !== null ||
-  ('open' in state.phase && state.phase.open.includes(index));
+/** Whether this viewer sees what's in a place; without one, whether everybody does. */
+const shows = ({ cards, phase }: MnemoState, index: number, viewer?: Viewer): boolean =>
+  cards[index]?.finder !== null ||
+  ('open' in phase && phase.open.includes(index)) ||
+  (phase.kind === 'peeking' &&
+    viewer?.seats.includes(phase.seat) === true &&
+    phase.chosen.includes(index));
 
 export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEvent> = {
   game: mnemo,
@@ -52,6 +57,15 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
             },
           },
         ]),
+        ...random.pick([
+          {},
+          {
+            special: {
+              kinds: random.shuffle(specials).slice(0, random.int(1, specials.length)),
+              each: random.int(limits.each.min, limits.each.max),
+            },
+          },
+        ]),
       });
       if (config.success) {
         return config.data;
@@ -60,9 +74,21 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
   },
 
   /** Three times in four, a card that goes with the one that's open. */
-  move(state, _seat, random) {
+  move(state, seat, random) {
+    if (state.phase.kind === 'peeking') {
+      return { kind: 'seen' };
+    }
+    if (state.phase.kind === 'steal') {
+      const theirs = state.cards.flatMap(({ face, finder }, index) =>
+        finder !== null && finder !== seat && specialOf(face) === null ? [index] : [],
+      );
+      return { kind: 'turnOver', card: random.pick(theirs) };
+    }
+    const chosen = state.phase.kind === 'peek' ? state.phase.chosen : [];
     const open = 'open' in state.phase ? state.phase.open : [];
-    const closed = state.cards.flatMap((_, index) => (shows(state, index) ? [] : [index]));
+    const closed = state.cards.flatMap((_, index) =>
+      shows(state, index) || chosen.includes(index) ? [] : [index],
+    );
     const alike = closed.filter((index) =>
       open.some((other) => state.cards[other]?.face === state.cards[index]?.face),
     );
@@ -75,11 +101,11 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
   bound: (config) => cardsOf(config) * 17 * 40,
 
   /** The cards that are face down, before and after, change places among themselves. */
-  redeal(before, after, _viewer, random) {
+  redeal(before, after, viewer, random) {
     // While the board moves nothing turns over, and a found card that moves is elsewhere afterwards.
     const next = before.phase.kind === 'moving' ? before : after;
     const hidden = before.cards.flatMap((_, index) =>
-      shows(before, index) || shows(next, index) ? [] : [index],
+      shows(before, index, viewer) || shows(next, index, viewer) ? [] : [index],
     );
     const faces = random.shuffle(hidden.map((index) => before.cards[index]?.face ?? ''));
     const dealt = new Map(hidden.map((index, order) => [index, faces[order] ?? '']));

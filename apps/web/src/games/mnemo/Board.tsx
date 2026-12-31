@@ -1,26 +1,57 @@
 import type { MnemoView } from '@playtypus/games/mnemo/mnemo';
 
+import { specialOf } from '@playtypus/games/mnemo/special';
 import { type DeckId, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
-import { sheetOf } from '@/ui/sheets';
+import { sheetOf, signSheetUrl } from '@/ui/sheets';
 
 import type { MatchProps } from '../game-ui';
 
 import { Card } from './Card';
 import { placeName, step } from './places';
 import { useMoving } from './useMoving';
+import { usePeek } from './usePeek';
+
+/** A special card that has done what it does: from then on it's only in the way. */
+const isUsed = ({ cards, phase }: MnemoView, index: number): boolean =>
+  cards[index]?.finder !== null &&
+  specialOf(cards[index]?.face) !== null &&
+  !(phase.kind === 'special' && phase.card === index);
+
+/** Whether that's one of the cards `seat` can choose now, whatever for. */
+const canChoose = ({ cards, phase }: MnemoView, seat: string | null, index: number): boolean => {
+  const card = cards[index];
+  if (!card || seat === null) {
+    return false;
+  }
+  switch (phase.kind) {
+    case 'turn':
+      return card.face === null;
+    case 'peek':
+      return card.face === null && !phase.chosen.includes(index);
+    case 'steal':
+      return card.finder !== null && card.finder !== seat && specialOf(card.face) === null;
+    default:
+      return false;
+  }
+};
 
 const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
   const t = useTranslations('mnemo.card');
+  const special = useTranslations('mnemo.special');
   const locale = useLocale();
-  return (index: number): string => {
+  return (index: number, isVeiled: boolean): string => {
     const card = view.cards[index];
     const place = placeName(index, view.columns);
-    if (!card || card.face === null) {
+    if (!card || card.face === null || isVeiled) {
       return t('down', { place });
+    }
+    const what = specialOf(card.face);
+    if (what) {
+      return t(isUsed(view, index) ? 'used' : 'up', { place, picture: special(`${what}.name`) });
     }
     const picture =
       decks[view.deck as DeckId].pictures.find(({ id }) => id === card.face)?.name[locale] ?? '';
@@ -34,8 +65,8 @@ const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
   };
 };
 
-/** A card on its way: it's pointed out too, for whoever has asked for nothing to move. */
-const onItsWay = css({
+/** A card to look at: on its way, for whoever has asked for nothing to move too, or being chosen. */
+const pointedOut = css({
   borderRadius: 'card',
   outline: '4px solid token(colors.strong)',
   outlineOffset: '1px',
@@ -50,6 +81,12 @@ const over = css({
   animation: 'glide 1.3s 0.55s ease-in-out forwards, lift 1.3s 0.55s ease-in-out',
 });
 
+/** All of them to the middle, and out again: nobody can tell which is which any more. */
+const gathering = css({
+  zIndex: '2',
+  animation: 'gather 1.9s ease-in-out',
+});
+
 /** Between the cards, for them and for whatever goes from one place to another. */
 const gap = { '--gap': 'clamp(4px, 1.3cqmin, 20px)' } as CSSProperties;
 
@@ -59,6 +96,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
   const t = useTranslations('mnemo');
   const label = useCardLabel(props);
   const moving = useMoving(view);
+  const peek = usePeek(props);
   const board = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { rows, columns, phase } = view;
@@ -66,10 +104,20 @@ export const Board = (props: MatchProps<MnemoView>) => {
   useEffect(() => {
     // Every picture before the first card turns over. The same sheet whatever the match has, so it gives nothing away.
     new Image().src = sheet;
+    new Image().src = signSheetUrl;
   }, [sheet]);
 
-  const turn = phase.kind === 'turn' && mine.includes(phase.seat) ? phase.seat : null;
+  const seat = 'seat' in phase && mine.includes(phase.seat) ? phase.seat : null;
   const open = 'open' in phase ? phase.open : [];
+  const chosen = 'chosen' in phase ? phase.chosen : [];
+  /** To the middle of the board, if it's one of those that change places. */
+  const toMiddle = (index: number): CSSProperties | null =>
+    phase.kind === 'shuffling' && view.cards[index]?.face === null
+      ? ({
+          '--across': (columns - 1) / 2 - (index % columns),
+          '--down': (rows - 1) / 2 - Math.floor(index / columns),
+        } as CSSProperties)
+      : null;
 
   const go = (event: KeyboardEvent, from: number): void => {
     const next = step(event.key, from, view);
@@ -105,35 +153,39 @@ export const Board = (props: MatchProps<MnemoView>) => {
         <div key={row} role="row" className={css({ display: 'contents' })}>
           {view.cards.slice(row * columns, (row + 1) * columns).map((card, column) => {
             const index = row * columns + column;
-            const isOpen = open.includes(index);
-            const owner = players.find(({ id }) => id === card.finder) ?? null;
-            const canTurn = turn !== null && card.face === null;
+            const isOpen =
+              open.includes(index) || (phase.kind === 'special' && phase.card === index);
+            const isSpecial = specialOf(card.face) !== null;
+            const isVeiled = peek.isVeiled(index);
+            const owner = isSpecial ? null : (players.find(({ id }) => id === card.finder) ?? null);
+            const canTurn = canChoose(view, seat, index);
             const path = moving.styleOf(index);
+            const gather = toMiddle(index);
+            const holding = peek.hold(index);
             return (
               <div
                 key={column}
                 role="gridcell"
-                style={path ?? undefined}
+                style={path ?? gather ?? undefined}
                 className={cx(
                   css({ minW: '0', minH: '0', containerType: 'size' }),
-                  path && cx(onItsWay, moving.isOver(index) ? over : under),
+                  path && cx(pointedOut, moving.isOver(index) ? over : under),
+                  gather && gathering,
+                  (chosen.includes(index) || (phase.kind === 'steal' && canTurn)) && pointedOut,
                 )}
               >
                 <button
                   type="button"
                   data-place={index}
                   tabIndex={index === at ? 0 : -1}
-                  aria-label={label(index)}
-                  aria-disabled={!canTurn}
+                  aria-label={label(index, isVeiled)}
+                  aria-disabled={!canTurn && !holding}
                   onFocus={() => {
                     setAt(index);
                   }}
-                  onKeyDown={(event) => {
-                    go(event, index);
-                  }}
                   onClick={() => {
-                    if (canTurn) {
-                      act(turn, { kind: 'turnOver', card: index });
+                    if (canTurn && seat !== null) {
+                      act(seat, { kind: 'turnOver', card: index });
                     }
                   }}
                   className={cx(
@@ -154,14 +206,21 @@ export const Board = (props: MatchProps<MnemoView>) => {
                       : css({ cursor: 'default' }),
                     isOpen && css({ transform: 'scale(1.07) rotate(2deg)', zIndex: '3' }),
                     isOpen && phase.kind === 'miss' && css({ animation: 'shake 0.4s 0.4s' }),
+                    holding && css({ touchAction: 'none', userSelect: 'none', cursor: 'pointer' }),
                   )}
+                  {...holding}
+                  onKeyDown={(event) => {
+                    holding?.onKeyDown?.(event);
+                    go(event, index);
+                  }}
                 >
                   <Card
                     key={moving.cardIn(index)}
                     deck={view.deck}
-                    face={card.face}
+                    face={isVeiled ? null : card.face}
                     dots={view.group === 'mixed' ? card.size : null}
                     owner={owner}
+                    isUsed={isUsed(view, index)}
                   />
                 </button>
               </div>

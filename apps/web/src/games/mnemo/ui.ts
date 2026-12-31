@@ -2,6 +2,8 @@ import type { MnemoConfig } from '@playtypus/games/mnemo/config';
 import type { Movement } from '@playtypus/games/mnemo/living';
 import type { MnemoEvent, MnemoView } from '@playtypus/games/mnemo/mnemo';
 
+import { specialsOf } from '@playtypus/games/mnemo/config';
+import { type Special, specialOf } from '@playtypus/games/mnemo/special';
 import { type DeckId, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -17,11 +19,14 @@ type Mnemo = MatchProps<MnemoView>;
 const useSummary: GameUi['useSummary'] = () => {
   const t = useTranslations('mnemo.summary');
   return (given) => {
-    const { group, rows, columns, turnSeconds, living, match } = given as MnemoConfig;
+    const config = given as MnemoConfig;
+    const { group, rows, columns, turnSeconds, living, match } = config;
+    const special = specialsOf(config).length;
     return [
       t('groups', { group: String(group), rows, columns }),
       turnSeconds === null ? t('noClock') : t('clock', { seconds: turnSeconds }),
       ...(living ? [t(`living.${living.how}`, { every: living.every })] : []),
+      ...(special > 0 ? [t('special', { count: special })] : []),
       ...(match.kind === 'first'
         ? [t('first', { wins: match.wins })]
         : match.rounds > 1
@@ -43,9 +48,46 @@ const useMovement = () => {
       : t(move.by === 1 ? 'right' : 'left', { row: move.row + 1 });
 };
 
+/** What a special card does this time, in words. */
+const useWork = () => {
+  const t = useTranslations('mnemo.special');
+  return (
+    { view, players }: Pick<Mnemo, 'view' | 'players'>,
+    special: Special,
+    seat: string,
+  ): string => {
+    const nameOf = (id: string | undefined): string =>
+      players.find((player) => player.id === id)?.name ?? '';
+    const found = view.cards.filter(({ face, finder }) => finder !== null && !specialOf(face));
+    const there = view.players.filter((player) => !player.gone).map((player) => player.seat);
+    const values = {
+      name: nameOf(seat),
+      next: nameOf(there[(there.indexOf(seat) + 1) % there.length]),
+    };
+    const open = 'open' in view.phase ? view.phase.open : [];
+    switch (special) {
+      case 'bomb':
+        return t(found.some(({ finder }) => finder === seat) ? 'bomb.now' : 'bomb.nothing', values);
+      case 'joker':
+        return t(
+          open.some((index) => !specialOf(view.cards[index]?.face)) ? 'joker.now' : 'joker.alone',
+          values,
+        );
+      case 'steal':
+        return t(
+          found.some(({ finder }) => finder !== seat) ? 'steal.now' : 'steal.nothing',
+          values,
+        );
+      default:
+        return t(`${special}.now`, values);
+    }
+  };
+};
+
 const useTelling: GameUi['useTelling'] = () => {
   const t = useTranslations('mnemo');
   const movement = useMovement();
+  const work = useWork();
   const locale = useLocale();
   return (props): Telling => {
     const { view, players, mine } = props as Mnemo;
@@ -63,7 +105,11 @@ const useTelling: GameUi['useTelling'] = () => {
               ? player.points +
                 (phase.kind === 'roundOver' || phase.kind === 'over' ? 0 : player.round)
               : player.round,
-          note: isMany ? t('roundsWon', { wins: player.wins }) : undefined,
+          note: player.misses
+            ? t('misses')
+            : isMany
+              ? t('roundsWon', { wins: player.wins })
+              : undefined,
           active: player.seat === seat,
           faded: player.gone,
         },
@@ -73,9 +119,11 @@ const useTelling: GameUi['useTelling'] = () => {
     switch (phase.kind) {
       case 'turn': {
         const isMine = mine.includes(phase.seat);
-        const opened = phase.open.length;
+        const pictures = phase.open.filter((index) => !specialOf(view.cards[index]?.face));
+        const opened = pictures.length;
+        const hasJoker = opened < phase.open.length;
         // With mixed groups, nobody knows how many to look for until a card says so.
-        const size = group === 'mixed' ? view.cards[phase.open[0] ?? -1]?.size : group;
+        const size = group === 'mixed' ? view.cards[pictures[0] ?? -1]?.size : group;
         const mineHint =
           opened === 0
             ? t(mine.length > 1 ? 'hint.firstShared' : 'hint.first')
@@ -88,7 +136,7 @@ const useTelling: GameUi['useTelling'] = () => {
         return {
           ...told,
           headline: t(isMine ? 'turn.mine' : 'turn.theirs', { name: nameOf(phase.seat) }),
-          hint: isMine ? mineHint : theirHint,
+          hint: hasJoker ? t('hint.joker') : isMine ? mineHint : theirHint,
           until: phase.until,
         };
       }
@@ -100,6 +148,49 @@ const useTelling: GameUi['useTelling'] = () => {
           }),
           hint: t('hint.missed'),
         };
+      case 'special': {
+        const special = specialOf(view.cards[phase.card]?.face) ?? 'bomb';
+        return {
+          ...told,
+          headline: t('special.title', { special: t(`special.${special}.name`) }),
+          hint: work({ view, players }, special, phase.seat),
+        };
+      }
+      case 'peek':
+      case 'steal': {
+        const isMine = mine.includes(phase.seat);
+        const more = phase.kind === 'peek' && phase.chosen.length > 0;
+        return {
+          ...told,
+          headline: t(isMine ? 'turn.mine' : 'turn.theirs', { name: nameOf(phase.seat) }),
+          hint: t(
+            phase.kind === 'steal'
+              ? `steal.${isMine ? 'mine' : 'theirs'}`
+              : `peek.${isMine ? (more ? 'more' : 'mine') : 'theirs'}`,
+          ),
+          until: phase.until,
+        };
+      }
+      case 'peeking': {
+        const isMine = mine.includes(phase.seat);
+        const isShared = mine.length > 1;
+        const name = nameOf(phase.seat);
+        return {
+          ...told,
+          headline: isMine
+            ? t(isShared ? 'peek.onlyYou' : 'peek.look', { name })
+            : t('peek.looking', { name }),
+          hint: isMine
+            ? t(isShared ? 'peek.hold' : 'peek.quick')
+            : t('peek.where', {
+                places: new Intl.ListFormat(locale).format(
+                  phase.chosen.map((index) => placeName(index, view.columns)),
+                ),
+              }),
+        };
+      }
+      case 'shuffling':
+        return { ...told, headline: t('shuffling.title'), hint: t('shuffling.text') };
       case 'moving':
         return { ...told, headline: t('moving.title'), hint: movement(phase.move, view.columns) };
       case 'roundOver':
@@ -126,6 +217,7 @@ const useTelling: GameUi['useTelling'] = () => {
 const useSaid: GameUi['useSaid'] = () => {
   const t = useTranslations('mnemo');
   const movement = useMovement();
+  const work = useWork();
   const locale = useLocale();
   return (happened, props): Said => {
     const event = happened as MnemoEvent;
@@ -133,6 +225,10 @@ const useSaid: GameUi['useSaid'] = () => {
     const nameOf = (seat: string): string => players.find(({ id }) => id === seat)?.name ?? '';
     const pictureOf = (face: string | null | undefined): string =>
       decks[view.deck as DeckId].pictures.find(({ id }) => id === face)?.name[locale] ?? '';
+    const seenAs = (face: string | null | undefined): string => {
+      const special = specialOf(face);
+      return special ? t(`special.${special}.name`) : pictureOf(face);
+    };
     switch (event.kind) {
       case 'dealt':
         return { text: t('said.dealt') };
@@ -164,6 +260,45 @@ const useSaid: GameUi['useSaid'] = () => {
         return { text: t('said.missed'), tune: 'missed' };
       case 'moving':
         return { text: movement(event.move, view.columns), tune: 'moving' };
+      case 'special':
+        return {
+          text: t('said.special', {
+            place: placeName(event.card, view.columns),
+            special: t(`special.${event.special}.name`),
+            text: work({ view, players }, event.special, event.seat),
+          }),
+          tune: event.special === 'bomb' ? 'bomb' : 'special',
+        };
+      case 'peeking':
+        return {
+          // On a phone of one's own, what they see is said too: to nobody else.
+          text:
+            mine.includes(event.seat) && mine.length === 1
+              ? event.cards
+                  .map((card) =>
+                    t('said.turnedOver', {
+                      place: placeName(card, view.columns),
+                      picture: seenAs(view.cards[card]?.face),
+                    }),
+                  )
+                  .join(' ')
+              : t('peek.looking', { name: nameOf(event.seat) }),
+        };
+      case 'lost':
+        return { text: t('said.lost', { name: nameOf(event.seat) }) };
+      case 'stolen':
+        return {
+          text: t('said.stolen', {
+            name: nameOf(event.seat),
+            picture: pictureOf(view.cards[event.cards[0] ?? 0]?.face),
+            from: nameOf(event.from),
+          }),
+          tune: 'found',
+        };
+      case 'skipped':
+        return { text: t('said.skipped', { name: nameOf(event.seat) }) };
+      case 'shuffling':
+        return { text: t('shuffling.text'), tune: 'moving' };
       case 'left':
         return { text: t('said.left', { name: nameOf(event.seat) }) };
       case 'roundOver':

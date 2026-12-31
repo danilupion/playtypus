@@ -32,6 +32,49 @@ export interface Option<Value extends string> {
   readonly disabled?: boolean;
 }
 
+/** Any of several: the browser's own tick boxes, dressed the same. */
+export const Choices = <Value extends string>({
+  legend,
+  options,
+  values,
+  onChange,
+  className,
+  optionClass,
+}: {
+  legend: string;
+  options: readonly Option<Value>[];
+  values: readonly Value[];
+  onChange: (values: Value[]) => void;
+  className?: string;
+  optionClass?: string;
+}) => (
+  <fieldset className={css({ minW: '0' })}>
+    <legend className={css({ fontWeight: '800', mb: '1.5' })}>{legend}</legend>
+    <div className={className ?? css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
+      {options.map((each) => (
+        <label key={each.value} className={cx(option, optionClass)}>
+          <input
+            type="checkbox"
+            className={hidden}
+            aria-label={each.name}
+            checked={values.includes(each.value)}
+            disabled={each.disabled}
+            onChange={({ currentTarget: { checked } }) => {
+              // Always in the order they're shown in, whichever they tick first.
+              onChange(
+                options
+                  .map(({ value }) => value)
+                  .filter((value) => (value === each.value ? checked : values.includes(value))),
+              );
+            }}
+          />
+          {each.label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
 /** One of several, all in sight: the browser's own radio buttons, dressed. */
 export const Choice = <Value extends string>({
   legend,

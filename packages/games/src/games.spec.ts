@@ -146,10 +146,9 @@ describe('The harness notices', () => {
     const spoilt = spoil(mnemoTrial, (game) => ({
       play: (state, seat, move, at) => {
         const told = game.play(state, seat, move, at);
-        const face = state.cards[move.card]?.face;
-        const hint = state.cards.findIndex(
-          (card, index) => card.face === face && index !== move.card,
-        );
+        const turned = move.kind === 'turnOver' ? move.card : -1;
+        const face = state.cards[turned]?.face;
+        const hint = state.cards.findIndex((card, index) => card.face === face && index !== turned);
         return isRefusal(told)
           ? told
           : { ...told, events: [...told.events, { kind: 'closed' as const, cards: [hint] }] };
@@ -173,6 +172,15 @@ describe('The harness notices', () => {
           ? { ...told, state: { ...told.state, phase: { ...phase, move } } }
           : told;
       },
+    }));
+    expect(play(spoilt)).toThrow(/view tells/);
+  });
+
+  it('what somebody peeks at, in everyone’s view', () => {
+    const { config } = mnemo.presets.find(({ id }) => id === 'minefield') ?? {};
+    const spoilt = spoil(mnemoTrial, (game) => ({
+      presets: [{ id: 'spoilt', config: config as MnemoConfig }],
+      view: (state) => game.view(state, { seats: state.seats }),
     }));
     expect(play(spoilt)).toThrow(/view tells/);
   });

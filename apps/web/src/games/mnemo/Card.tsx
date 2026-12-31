@@ -1,8 +1,9 @@
+import { specialOf } from '@playtypus/games/mnemo/special';
 import { useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { useLook } from '@/themes/current';
-import { CardPicture } from '@/ui/Sprite';
+import { CardPicture, Sign } from '@/ui/Sprite';
 
 const side = css({ position: 'absolute', inset: '0', backfaceVisibility: 'hidden' });
 
@@ -37,18 +38,43 @@ const Dots = ({ size }: { size: number }) => (
   </span>
 );
 
+/** As big as fits, whichever way the card is longer. */
+const big = css({ w: 'min(74cqw, 74cqh)', position: 'relative' });
+
+/** A special card's front: like no picture's. */
+const special = css({
+  position: 'absolute',
+  inset: '0',
+  display: 'grid',
+  placeItems: 'center',
+  borderRadius: 'card',
+  bg: 'strong',
+  // A light behind the picture, since some are as dark as the card.
+  _before: {
+    content: '""',
+    position: 'absolute',
+    w: 'min(84cqw, 84cqh)',
+    aspectRatio: '1',
+    borderRadius: 'full',
+    bg: 'accent',
+  },
+});
+
 /** A card that turns over. Once face down again, it still has its picture until it's finished turning. */
 export const Card = ({
   deck,
   face,
   dots,
   owner,
+  isUsed,
 }: {
   deck: string;
   face: string | null;
   /** None if every group has as many. */
   dots: number | null;
   owner: { avatar: number; name: string } | null;
+  /** A special card that has done what it does. */
+  isUsed: boolean;
 }) => {
   const { CardBack, CardFront } = useLook();
   const [last, setLast] = useState(face);
@@ -59,6 +85,7 @@ export const Card = ({
     setLast(face);
     setLastDots(dots);
   }
+  const sign = specialOf(last);
   return (
     <span
       className={cx(
@@ -74,18 +101,20 @@ export const Card = ({
       <span className={side}>
         <CardBack />
       </span>
-      <span className={cx(side, css({ transform: 'rotateY(180deg)' }))}>
+      <span
+        className={cx(
+          side,
+          css({ transform: 'rotateY(180deg)', transition: 'filter 0.4s, opacity 0.4s' }),
+          isUsed && css({ filter: 'grayscale(1)', opacity: '0.35' }),
+        )}
+      >
         <CardFront owner={owner} settled={isSettled}>
-          {last !== null && (
-            <CardPicture
-              deck={deck}
-              picture={last}
-              className={css({
-                // As big as fits, whichever way the card is longer.
-                w: 'min(74cqw, 74cqh)',
-                position: 'relative',
-              })}
-            />
+          {sign !== null ? (
+            <span className={special}>
+              <Sign sign={sign} className={css({ w: 'min(62cqw, 62cqh)', position: 'relative' })} />
+            </span>
+          ) : (
+            last !== null && <CardPicture deck={deck} picture={last} className={big} />
           )}
           {lastDots !== null && owner === null && <Dots size={lastDots} />}
         </CardFront>
