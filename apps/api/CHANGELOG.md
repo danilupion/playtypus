@@ -1,5 +1,20 @@
 # @playtypus/api
 
+## 0.6.0
+
+### Minor Changes
+
+- db7ebdb: Mnemo in real time: no turns, everyone at once, and a group is for whoever turns over its last card. And Frenzy, a
+  version with it.
+
+### Patch Changes
+
+- Updated dependencies [db7ebdb]
+  - @playtypus/engine@0.2.0
+  - @playtypus/games@0.5.0
+  - @playtypus/room@0.2.0
+  - @playtypus/protocol@0.5.0
+
 ## 0.5.0
 
 ### Minor Changes
