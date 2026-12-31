@@ -1,5 +1,12 @@
 # @playtypus/i18n
 
+## 0.5.0
+
+### Minor Changes
+
+- ba62749: Special cards in Mnemo, hidden among the others: bomb, joker, peek, magnet, snooze and tornado. And Minefield, a version
+  with all six.
+
 ## 0.4.2
 
 ### Patch Changes

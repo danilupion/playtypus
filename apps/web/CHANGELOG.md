@@ -1,5 +1,21 @@
 # @playtypus/web
 
+## 0.7.0
+
+### Minor Changes
+
+- ba62749: Special cards in Mnemo, hidden among the others: bomb, joker, peek, magnet, snooze and tornado. And Minefield, a version
+  with all six.
+
+### Patch Changes
+
+- Updated dependencies [ba62749]
+  - @playtypus/games@0.4.0
+  - @playtypus/protocol@0.4.0
+  - @playtypus/i18n@0.5.0
+  - @playtypus/pictures@0.2.0
+  - @playtypus/room@0.1.0
+
 ## 0.6.0
 
 ### Minor Changes
