@@ -7,8 +7,8 @@ playtypus-migrations:
 playtypus-api:
   nameOverride: api
   image:
-    tag: '0.4.0.38a0a17'
+    tag: '0.5.0.7d6e959'
 playtypus-web:
   nameOverride: web
   image:
-    tag: '0.6.0.0a66e5e'
+    tag: '0.7.0.7d6e959'
