@@ -1,5 +1,17 @@
 # @playtypus/web
 
+## 0.6.0
+
+### Minor Changes
+
+- c93c0a3: The picture of a link to the site has nothing of any game, and an invitation to a room has the picture and the name of
+  the game it's playing.
+
+### Patch Changes
+
+- Updated dependencies [c93c0a3]
+  - @playtypus/i18n@0.4.2
+
 ## 0.5.0
 
 ### Minor Changes
