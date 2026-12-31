@@ -4,8 +4,7 @@ export const es: Messages = {
   app: {
     name: 'Playtypus',
     tagline: 'Juegos pequeños para jugar en compañía, cada cual en su móvil o compartiendo uno',
-    picture:
-      'Un ornitorrinco con una carta en la mano, entre cartas con zorros, una piedra y unas tijeras',
+    picture: 'Un ornitorrinco morado',
     home: 'Playtypus, inicio',
     skip: 'Saltar al contenido',
     otherLanguage: 'EN: change to English',
@@ -117,6 +116,7 @@ export const es: Messages = {
     share: 'Pasar el enlace',
     shareText: 'Ven a jugar a {room}',
     invitation: '¡Ven a jugar!',
+    invitationTo: '¡Ven a jugar a {game}!',
     invitationText: 'Abre el enlace, di tu nombre y ya está. Sin instalar nada ni crear cuentas.',
     copied: 'Enlace copiado',
     copyIt: 'Copia este enlace:',

@@ -11,7 +11,7 @@ import { button, display, field } from '@/ui/styles';
 
 import { useRoom } from './context';
 import { nameOfRoom, spokenCode } from './names';
-import { useRoomLink } from './useRoomLink';
+import { useInvitation, useRoomLink } from './useRoomLink';
 
 const FullScreen = ({ onClose }: { onClose: () => void }) => {
   const t = useTranslations('room');
@@ -121,7 +121,7 @@ export const ShareButton = () => {
   const t = useTranslations('room');
   const locale = useLocale();
   const { view, tell } = useRoom();
-  const url = useRoomLink();
+  const url = useInvitation();
   const [isStuck, setStuck] = useState(false);
   const share = async (): Promise<void> => {
     const text = t('shareText', { room: nameOfRoom(locale, view.name) });

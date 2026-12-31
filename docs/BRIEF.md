@@ -119,8 +119,8 @@ also rule out passing one phone around.
 ## The look
 
 - **The sticker album** is the look of the site and the default theme of a room: pink dots, white pages, stickers with a
-  white edge, and a purple platypus with a card in its hand, which is also the site's icon and is in the picture that
-  chats show of a link.
+  white edge, and a purple platypus with a card in its hand, which is also the site's icon and is in the pictures that
+  chats show of a link: one for the site, and one for each game.
 - **The pool** is the second theme: water, tiles, beach towels, and a platypus with goggles seen from above.
 - A theme changes the whole room, on every phone and on the TV, and nothing about the rules
   ([ADR-0007](adr/0007-themes.md)).

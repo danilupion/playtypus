@@ -3,7 +3,7 @@ export const en = {
   app: {
     name: 'Playtypus',
     tagline: 'Small games to play together, each on your own phone or sharing one',
-    picture: 'A platypus with a card in its hand, among cards with foxes, a rock and scissors',
+    picture: 'A purple platypus',
     home: 'Playtypus, home',
     skip: 'Skip to the content',
     otherLanguage: 'ES: cambiar a español',
@@ -112,6 +112,7 @@ export const en = {
     share: 'Share the link',
     shareText: 'Come and play in {room}',
     invitation: 'Come and play!',
+    invitationTo: 'Come and play {game}!',
     invitationText:
       'Open the link, say your name and you’re in. Nothing to install, nobody signs up.',
     copied: 'Link copied',

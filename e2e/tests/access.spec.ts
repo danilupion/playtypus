@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { games } from '@playtypus/games/games';
 
 import { type Device, expect, inTurn, playMnemo, test } from './people.ts';
 
@@ -44,11 +45,17 @@ test('browser tabs and home screens have their icon', async ({ device }) => {
 });
 
 test('a link in a chat has its picture and its words', async ({ request, baseURL }) => {
-  for (const [path, language, title] of [
-    ['/', 'en', 'Playtypus'],
-    ['/rooms', 'es', 'Playtypus'],
-    ['/r/ZZZZZZ', 'en', 'Come and play!'],
-    ['/r/ZZZZZZ', 'es', '¡Ven a jugar!'],
+  const of = (id: string): string => `shared-${id}.png`;
+  for (const [path, language, title, file] of [
+    ['/', 'en', 'Playtypus', 'shared.png'],
+    ['/rooms', 'es', 'Playtypus', 'shared.png'],
+    ['/r/ZZZZZZ', 'en', 'Come and play!', 'shared.png'],
+    ['/r/ZZZZZZ?game=nothing', 'es', '¡Ven a jugar!', 'shared.png'],
+    ['/r/ZZZZZZ?game=knockout', 'es', '¡Ven a jugar a Knockout!', of('knockout')],
+    // Whichever they are: a new game needs its picture too.
+    ...games.map(
+      ({ id }) => [`/r/ZZZZZZ?game=${id}`, 'en', /^Come and play \w+!$/, of(id)] as const,
+    ),
   ] as const) {
     const page = await request.get(path, { headers: { 'accept-language': language } });
     const said = Object.fromEntries(
@@ -57,11 +64,11 @@ test('a link in a chat has its picture and its words', async ({ request, baseURL
       ),
     );
     expect(said, path).toMatchObject({
-      'og:title': title,
+      'og:title': expect.stringMatching(title),
       'og:site_name': 'Playtypus',
-      'og:image': `${baseURL}/icons/shared.png`,
+      'og:image': `${baseURL}/icons/${file}`,
       'twitter:card': 'summary_large_image',
-      'twitter:image': `${baseURL}/icons/shared.png`,
+      'twitter:image': `${baseURL}/icons/${file}`,
     });
     expect(said['og:description']).toBeTruthy();
     const picture = await request.get(said['og:image'] ?? '');

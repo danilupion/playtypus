@@ -106,9 +106,11 @@ gateway; a rollback.
   which room it wants is closed, there's a limit to how many there are in all, and to how many visits an address can
   count; the privacy page says what the server's log and the copies keep; in a release, whatever runs dependencies can't
   write to the repository; and there's a private way to report a problem ([SECURITY.md](../SECURITY.md)).
-- A link to here shows a picture and words of its own in chats and social networks, and a room's link is an invitation
-  (missed until the site was shared for real). The picture has no words but the name; the rest is in the language that
-  whoever asks for the page says, or English if it doesn't.
+- A link to here shows a picture and words of its own in chats and social networks (missed until the site was shared for
+  real). The site's has nothing of any game, so it doesn't get old; a room's is an invitation to the game it's playing,
+  with that game's picture, which every new game must bring. The link itself says which game: nobody asks the room, since
+  that would tell anybody whether a code is somebody's. The words are in the language that whoever asks for the page
+  says, or English if it doesn't.
 - A rollback wasn't tried: decided that it isn't worth it here. How to do one is in the [README](../README.md#releasing).
 - Still to do, what a person checks: VoiceOver, two real phones,
   the QR code from a real screen, and an evening of real games.

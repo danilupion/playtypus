@@ -44,9 +44,11 @@ A game is data and pure functions: no clock, no chance and no network of its own
 1. Write it in `packages/games/src/<game>/`, as a `Game` of `@playtypus/engine/game`.
 2. Add it to the list in `packages/games/src/games.ts`.
 3. Say how to try it in `packages/games/src/testing/trials.ts`: any settings, any move, and what a player can't see.
+4. Give it its screens in `apps/web/src/games/<game>/`, its texts in `packages/i18n`, and the picture its links show in
+   `apps/web/scripts/links.js` (`pnpm --filter @playtypus/web draw`).
 
 The tests then play hundreds of matches of it, and fail if one doesn't end, can't be saved, or tells somebody what they
-shouldn't know.
+shouldn't know. The end-to-end tests fail if its links have no picture.
 
 ## Releasing
 

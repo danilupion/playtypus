@@ -13,7 +13,12 @@ export const siteOf = (asked: Pick<Headers, 'get'>): URL | null => {
  * What a chat or a social network shows of a link: the picture, and these words. A page with words of its own needs all of
  * it again, since what it says of `openGraph` replaces what the layout does.
  */
-export const shared = async (title: string, description: string): Promise<Metadata> => {
+export const shared = async (
+  title: string,
+  description: string,
+  /** Its picture, if it's about one. */
+  game?: string,
+): Promise<Metadata> => {
   const t = await getTranslations('app');
   return {
     metadataBase: siteOf(await headers()),
@@ -24,7 +29,14 @@ export const shared = async (title: string, description: string): Promise<Metada
       type: 'website',
       siteName: t('name'),
       locale: await getLocale(),
-      images: [{ url: '/icons/shared.png', width: 1200, height: 630, alt: t('picture') }],
+      images: [
+        {
+          url: game === undefined ? '/icons/shared.png' : `/icons/shared-${game}.png`,
+          width: 1200,
+          height: 630,
+          alt: t('picture'),
+        },
+      ],
     },
     twitter: { card: 'summary_large_image' },
   };

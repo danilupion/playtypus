@@ -148,6 +148,21 @@ test('the room dresses as the host says, for everyone', async ({ device }) => {
   await expect(ana.page.getByRole('button', { name: 'Dive in' })).toBeVisible();
 });
 
+test('the link that’s sent says which game it is, and leads to the room', async ({ device }) => {
+  const [ana, leo] = [
+    await device({ permissions: ['clipboard-read', 'clipboard-write'] }),
+    await device(),
+  ];
+  const url = await ana.open('Ana');
+  await ana.choose('Knockout');
+  await ana.page.getByRole('button', { name: 'Share the link' }).click();
+  await expect(ana.page.getByText('Link copied')).toBeVisible();
+  const link = await ana.page.evaluate(async () => navigator.clipboard.readText());
+  expect(link).toBe(`${url}?game=knockout`);
+  await leo.join(link, 'Leo');
+  await expect(ana.page.getByRole('button', { name: /Leo/ })).toBeVisible();
+});
+
 test('the QR code is there in the room and during a match, and fills the screen', async ({
   device,
 }) => {
