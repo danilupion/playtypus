@@ -1,5 +1,20 @@
 # @playtypus/web
 
+## 0.4.0
+
+### Minor Changes
+
+- 1877ef1: Mnemo on a living board: between turns two cards swap places or a row shifts, in sight of everyone. And Earthquake, a
+  version with both.
+
+### Patch Changes
+
+- Updated dependencies [1877ef1]
+  - @playtypus/games@0.3.0
+  - @playtypus/protocol@0.3.0
+  - @playtypus/i18n@0.4.0
+  - @playtypus/room@0.1.0
+
 ## 0.3.0
 
 ### Minor Changes
