@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 
 import { apiEnv, originOf, STACKS } from './env.ts';
 
-const PROTOCOL = 2;
+const PROTOCOL = 3;
 const ROOMS = Number(process.env.ROOMS ?? 500);
 const SECONDS = Number(process.env.SECONDS ?? 30);
 /** Between a room's moves. */

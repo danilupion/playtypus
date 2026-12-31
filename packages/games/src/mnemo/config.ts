@@ -3,6 +3,8 @@ import type { Seating } from '@playtypus/engine/game';
 import { deckIds, decks } from '@playtypus/pictures/decks';
 import { z } from 'zod';
 
+import { movements } from './living.js';
+
 export const limits = {
   cards: { min: 12, max: 60 },
   /** Six columns are the most that leave a card 44 px wide on a phone of 360. */
@@ -15,6 +17,8 @@ export const limits = {
   groups: 4,
   players: { min: 2, max: 8 },
   turnSeconds: { min: 10, max: 60 },
+  /** Turns from one movement of the board to the next. */
+  every: { min: 1, max: 5 },
 } as const;
 
 const between = ({ min, max }: { min: number; max: number }): z.ZodNumber =>
@@ -28,6 +32,8 @@ const shape = z.strictObject({
   deck: z.enum(deckIds),
   /** For each try; null, all the time in the world. */
   turnSeconds: between(limits.turnSeconds).nullable(),
+  /** What moves by itself between turns, and every how many of them. Without it, as in older matches, nothing does. */
+  living: z.exactOptional(z.strictObject({ how: z.enum(movements), every: between(limits.every) })),
   match: z.discriminatedUnion('kind', [
     /** So many rounds: whoever wins most of them, or whoever has most points in all. */
     z.strictObject({
@@ -127,6 +133,7 @@ export const mnemoPresets: readonly { readonly id: string; readonly config: Mnem
   { id: 'marathon', config: { ...classic, rows: 10, columns: 6, deck: 'food' } },
   { id: 'clocks', config: { ...classic, deck: 'clocks' } },
   { id: 'mixed', config: { ...classic, group: 'mixed' } },
+  { id: 'earthquake', config: { ...classic, living: { how: 'both', every: 2 } } },
 ];
 
 /** Nobody should be left without a group to find. */

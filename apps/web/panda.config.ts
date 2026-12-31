@@ -102,6 +102,15 @@ export default defineConfig({
         },
         bob: { '50%': { transform: 'translateY(-4%) rotate(2deg)' } },
         appear: { from: { opacity: '0' } },
+        // To another place of a board, so many across and so many down.
+        glide: {
+          to: {
+            translate:
+              'calc(var(--across) * (100% + var(--gap))) calc(var(--down) * (100% + var(--gap)))',
+          },
+        },
+        lift: { '25%, 75%': { scale: '1.12' } },
+        dip: { '25%, 75%': { scale: '0.92' } },
       },
     },
   },

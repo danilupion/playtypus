@@ -25,9 +25,12 @@ export interface Look {
   /** The same during a match, in as little room as it takes when there are many. */
   readonly Score: ComponentType<SeatProps & { small: boolean }>;
   readonly CardBack: ComponentType;
-  /** A card face up: just open, or found by somebody, which shows without colour too. */
+  /**
+   * A card face up: just open, or found by somebody, which shows without colour too. `settled`, if it already was
+   * theirs when it was put there.
+   */
   readonly CardFront: ComponentType<
-    PropsWithChildren<{ owner: { avatar: number; name: string } | null }>
+    PropsWithChildren<{ owner: { avatar: number; name: string } | null; settled?: boolean }>
   >;
   readonly Platypus: ComponentType<{ className?: string }>;
   /** Classes. */

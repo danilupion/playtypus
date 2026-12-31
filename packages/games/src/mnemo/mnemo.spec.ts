@@ -5,10 +5,12 @@ import { openRandom, testSeed } from '@playtypus/engine/random';
 import { describe, expect, it } from 'vitest';
 
 import type { MnemoConfig, MnemoReason } from './config.js';
+import type { Movement } from './living.js';
 import type { MnemoState } from './mnemo.js';
 
 import { classic, limits, mixOf, mnemoConfig, mnemoSeating, sizesOf } from './config.js';
-import { MISS_MS, mnemo, ROUND_MS } from './mnemo.js';
+import { afterMoving, drawMovement } from './living.js';
+import { MISS_MS, mnemo, MOVE_MS, ROUND_MS } from './mnemo.js';
 
 const at = (now = 0): Moment => ({ now, random: openRandom(testSeed(now + 1)) });
 
@@ -165,6 +167,108 @@ describe('Mixed groups', () => {
     const pair = turnOver(turnOver(two, 'a', 4), 'a', 0, 1);
     // Two for the three, one for the pair.
     expect(mnemo.view(pair, { seats: [] }).players[0]).toMatchObject({ seat: 'a', round: 3 });
+  });
+});
+
+describe('A living board', () => {
+  const lives = (how: 'swap' | 'shift' | 'both', every = 1): Partial<MnemoConfig> => ({
+    living: { how, every },
+  });
+  const facesOf = (state: MnemoState): string => state.cards.map(({ face }) => face).join('');
+  /** `seat` misses, and the board moves if it's time. */
+  const miss = (state: MnemoState, seat: string): ReturnType<typeof mnemo.timeout> => {
+    const faces = facesOf(state);
+    const other = faces.split('').findIndex((face) => face !== faces[0]);
+    return mnemo.timeout(turnOver(state, seat, 0, other), at(MISS_MS));
+  };
+  const moveOf = ({ phase }: MnemoState): Movement | null =>
+    phase.kind === 'moving' ? phase.move : null;
+
+  it('moves a card to where another was, or a row one place, the last one going round', () => {
+    const cards = 'abcdefghijkl'.split('');
+    const after = (move: Movement): string => afterMoving(cards, move, 4).join('');
+    expect(after({ kind: 'swap', cards: [1, 10] })).toBe('akcdefghijbl');
+    expect(after({ kind: 'shift', row: 1, by: 1 })).toBe('abcdhefgijkl');
+    expect(after({ kind: 'shift', row: 2, by: -1 })).toBe('abcdefghjkli');
+  });
+
+  it('says what moves, moves it, and only then does the next one play, with all their time', () => {
+    const start = board('ffoobbddccgg', { ...lives('swap'), turnSeconds: 10 });
+    const { state, events } = miss(start, 'a');
+    const move = moveOf(state);
+    expect(events).toEqual([
+      { kind: 'closed', cards: [0, 2] },
+      { kind: 'moving', move },
+    ]);
+    expect(facesOf(state)).toBe('ffoobbddccgg');
+    expect(mnemo.waiting(state)).toEqual([]);
+    expect(mnemo.play(state, 'b', { kind: 'turnOver', card: 0 }, at())).toEqual({
+      refused: 'notYourTurn',
+    });
+    expect(mnemo.deadline(state)).toBe(MISS_MS + MOVE_MS);
+    const settled = mnemo.timeout(state, at(MISS_MS + MOVE_MS));
+    expect(settled.events).toEqual([{ kind: 'turn', seat: 'b' }]);
+    expect(whoseTurn(settled.state)).toBe('b');
+    expect(mnemo.deadline(settled.state)).toBe(MISS_MS + MOVE_MS + 10_000);
+    expect(facesOf(settled.state)).toBe(
+      move && afterMoving('ffoobbddccgg'.split(''), move, 3).join(''),
+    );
+  });
+
+  it('moves every so many turns, whoever plays them', () => {
+    let state = board('ffoobbddccgg', lives('both', 3));
+    const moved: boolean[] = [];
+    for (let turn = 0; turn < 6; turn += 1) {
+      state = miss(state, whoseTurn(state) ?? '').state;
+      moved.push(moveOf(state) !== null);
+      state = moveOf(state) ? mnemo.timeout(state, at()).state : state;
+    }
+    expect(moved).toEqual([false, false, true, false, false, true]);
+  });
+
+  it('changes places only among cards that are face down, and moves only rows that have some', () => {
+    const down = [4, 7, 8];
+    for (let seed = 1; seed <= 60; seed += 1) {
+      const { random } = at(seed);
+      const swap = drawMovement('swap', down, 3, random);
+      const shift = drawMovement('shift', down, 3, random);
+      expect(swap.kind === 'swap' && new Set(swap.cards).size === 2).toBe(true);
+      expect(swap.kind === 'swap' && swap.cards.every((card) => down.includes(card))).toBe(true);
+      expect(shift.kind === 'shift' && [1, 2].includes(shift.row)).toBe(true);
+    }
+  });
+
+  it('takes the found cards along with their row, still their finder’s', () => {
+    const found = turnOver(board('ffoobbddccgg', lives('shift')), 'a', 0, 1);
+    const phase = { kind: 'moving', seat: 'b', until: 0 } as const;
+    const { state } = mnemo.timeout(
+      { ...found, phase: { ...phase, move: { kind: 'shift', row: 0, by: 1 } } },
+      at(),
+    );
+    expect(state.cards.slice(0, 3)).toEqual([
+      { face: 'o', finder: null },
+      { face: 'f', finder: 'a' },
+      { face: 'f', finder: 'a' },
+    ]);
+  });
+
+  it('goes on moving when whoever was next leaves, and starts calm in each round', () => {
+    const { state } = miss(board('ffoobbddccgg', lives('swap')), 'a');
+    const left = mnemo.leave(state, 'b', at()).state;
+    expect(moveOf(left)).toEqual(moveOf(state));
+    expect(whoseTurn(mnemo.timeout(left, at()).state)).toBe('c');
+    const between: MnemoState = {
+      ...board('ffoobbddccgg', lives('swap', 3)),
+      calm: 2,
+      phase: { kind: 'roundOver', until: 0 },
+    };
+    expect(mnemo.timeout(between, at()).state.calm).toBe(0);
+  });
+
+  it('leaves the state of the others as it was', () => {
+    const { state } = miss(board('ffoobbddccgg'), 'a');
+    expect(state).not.toHaveProperty('calm');
+    expect(mnemoConfig.parse(classic)).toEqual(classic);
   });
 });
 

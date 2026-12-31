@@ -17,6 +17,7 @@ import type { MnemoEvent, MnemoMove, MnemoState, MnemoView } from '../mnemo/mnem
 import { knockout } from '../knockout/knockout.js';
 import { hands } from '../knockout/knockout.js';
 import { cardsOf, limits, mnemoConfig } from '../mnemo/config.js';
+import { movements } from '../mnemo/living.js';
 import { mnemo } from '../mnemo/mnemo.js';
 
 const shows = (state: MnemoState, index: number): boolean =>
@@ -42,6 +43,15 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
           { kind: 'rounds', rounds: random.pick([1, 3, 5]), by: random.pick(['rounds', 'points']) },
           { kind: 'first', wins: random.pick([2, 3]) },
         ]),
+        ...random.pick([
+          {},
+          {
+            living: {
+              how: random.pick(movements),
+              every: random.int(limits.every.min, limits.every.max),
+            },
+          },
+        ]),
       });
       if (config.success) {
         return config.data;
@@ -66,8 +76,10 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
 
   /** The cards that are face down, before and after, change places among themselves. */
   redeal(before, after, _viewer, random) {
+    // While the board moves nothing turns over, and a found card that moves is elsewhere afterwards.
+    const next = before.phase.kind === 'moving' ? before : after;
     const hidden = before.cards.flatMap((_, index) =>
-      shows(before, index) || shows(after, index) ? [] : [index],
+      shows(before, index) || shows(next, index) ? [] : [index],
     );
     const faces = random.shuffle(hidden.map((index) => before.cards[index]?.face ?? ''));
     const dealt = new Map(hidden.map((index, order) => [index, faces[order] ?? '']));

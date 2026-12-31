@@ -69,7 +69,9 @@ else is optional, set by the host, with named presets on top.
   corner. There are only pairs, threes and fours, as evenly as the cards allow, and any number of cards will do.
 - **The living board is an option, off by default.** Every few turns, between turns, two cards that are face down change
   places, or a row shifts. Everyone sees them move, slowly and still face down, and it's also said in words ("C4 and E1
-  swapped"): whoever pays attention still knows where the fox is. The reshuffle card is the one-off version of it.
+  swap places"): whoever pays attention still knows where the fox is. The host says which of the two it does, or either,
+  and every how many turns. In a row that shifts every card goes one place along, found ones too, and the one at the end
+  goes round to the other. The reshuffle card is the one-off version of it.
 - **Special cards are hidden on the board among the others,** and work when someone turns them over. Nobody holds one.
   - **Bomb:** your turn ends, and the last group you found is turned face down again.
   - **Joker:** completes the group of the card it's turned over with, and the whole group is yours.

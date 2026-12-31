@@ -1,4 +1,5 @@
 import type { MnemoConfig } from '@playtypus/games/mnemo/config';
+import type { Movement } from '@playtypus/games/mnemo/living';
 import type { MnemoEvent, MnemoView } from '@playtypus/games/mnemo/mnemo';
 
 import { type DeckId, decks } from '@playtypus/pictures/decks';
@@ -16,10 +17,11 @@ type Mnemo = MatchProps<MnemoView>;
 const useSummary: GameUi['useSummary'] = () => {
   const t = useTranslations('mnemo.summary');
   return (given) => {
-    const { group, rows, columns, turnSeconds, match } = given as MnemoConfig;
+    const { group, rows, columns, turnSeconds, living, match } = given as MnemoConfig;
     return [
       t('groups', { group: String(group), rows, columns }),
       turnSeconds === null ? t('noClock') : t('clock', { seconds: turnSeconds }),
+      ...(living ? [t(`living.${living.how}`, { every: living.every })] : []),
       ...(match.kind === 'first'
         ? [t('first', { wins: match.wins })]
         : match.rounds > 1
@@ -29,14 +31,28 @@ const useSummary: GameUi['useSummary'] = () => {
   };
 };
 
+/** What's moving, in words: it says where from and where to. */
+const useMovement = () => {
+  const t = useTranslations('mnemo.moving');
+  return (move: Movement, columns: number): string =>
+    move.kind === 'swap'
+      ? t('swap', {
+          one: placeName(move.cards[0], columns),
+          other: placeName(move.cards[1], columns),
+        })
+      : t(move.by === 1 ? 'right' : 'left', { row: move.row + 1 });
+};
+
 const useTelling: GameUi['useTelling'] = () => {
   const t = useTranslations('mnemo');
+  const movement = useMovement();
   const locale = useLocale();
   return (props): Telling => {
     const { view, players, mine } = props as Mnemo;
     const { phase, group, match } = view;
     const nameOf = (seat: string): string => players.find(({ id }) => id === seat)?.name ?? '';
-    const seat = 'seat' in phase ? phase.seat : null;
+    // Nobody plays while the board moves.
+    const seat = 'seat' in phase && phase.kind !== 'moving' ? phase.seat : null;
     const isMany = !(match.kind === 'rounds' && match.rounds === 1);
     const standings = Object.fromEntries(
       view.players.map((player) => [
@@ -44,7 +60,8 @@ const useTelling: GameUi['useTelling'] = () => {
         {
           count:
             match.kind === 'rounds' && match.by === 'points'
-              ? player.points + (phase.kind === 'turn' || phase.kind === 'miss' ? player.round : 0)
+              ? player.points +
+                (phase.kind === 'roundOver' || phase.kind === 'over' ? 0 : player.round)
               : player.round,
           note: isMany ? t('roundsWon', { wins: player.wins }) : undefined,
           active: player.seat === seat,
@@ -83,6 +100,8 @@ const useTelling: GameUi['useTelling'] = () => {
           }),
           hint: t('hint.missed'),
         };
+      case 'moving':
+        return { ...told, headline: t('moving.title'), hint: movement(phase.move, view.columns) };
       case 'roundOver':
       case 'over': {
         const best = Math.max(
@@ -106,6 +125,7 @@ const useTelling: GameUi['useTelling'] = () => {
 
 const useSaid: GameUi['useSaid'] = () => {
   const t = useTranslations('mnemo');
+  const movement = useMovement();
   const locale = useLocale();
   return (happened, props): Said => {
     const event = happened as MnemoEvent;
@@ -142,6 +162,8 @@ const useSaid: GameUi['useSaid'] = () => {
         };
       case 'missed':
         return { text: t('said.missed'), tune: 'missed' };
+      case 'moving':
+        return { text: movement(event.move, view.columns), tune: 'moving' };
       case 'left':
         return { text: t('said.left', { name: nameOf(event.seat) }) };
       case 'roundOver':

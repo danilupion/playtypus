@@ -5,11 +5,15 @@ import { decks } from '@playtypus/pictures/decks';
 import { z } from 'zod';
 
 import type { MnemoConfig } from './config.js';
+import type { Movement } from './living.js';
 
 import { mnemoConfig, mnemoPresets, mnemoSeating, sizesOf } from './config.js';
+import { afterMoving, drawMovement, movement } from './living.js';
 
 /** How long the cards of a miss stay face up, for everyone to learn them. */
 export const MISS_MS = 1_500;
+/** How long the board takes to move: whatever was open closes first, and then it's slow enough to follow. */
+export const MOVE_MS = 2_200;
 /** How long the end of a round stays on screen before the next is dealt. */
 export const ROUND_MS = 6_000;
 
@@ -21,6 +25,8 @@ const phase = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('turn'), seat, open: z.array(place), until: z.number().nullable() }),
   /** The last one of `open` wasn't like the others. */
   z.object({ kind: z.literal('miss'), seat, open: z.array(place), until: z.number() }),
+  /** The board moves before `seat` plays. Until it's done, the cards are where they were. */
+  z.object({ kind: z.literal('moving'), seat, move: movement, until: z.number() }),
   z.object({ kind: z.literal('roundOver'), until: z.number() }),
   z.object({ kind: z.literal('over') }),
 ]);
@@ -38,6 +44,8 @@ const mnemoState = z.object({
   /** Rounds won and points, of the rounds that are over. */
   wins: z.record(seat, z.number().int()),
   points: z.record(seat, z.number().int()),
+  /** Turns since the board last moved, if it's one that does. */
+  calm: z.exactOptional(z.number().int().min(0)),
   phase,
 });
 export type MnemoState = z.infer<typeof mnemoState>;
@@ -59,6 +67,7 @@ export type MnemoEvent =
   | { readonly kind: 'found'; readonly seat: SeatId; readonly cards: readonly number[] }
   | { readonly kind: 'missed'; readonly seat: SeatId; readonly cards: readonly number[] }
   | { readonly kind: 'closed'; readonly cards: readonly number[] }
+  | { readonly kind: 'moving'; readonly move: Movement }
   | { readonly kind: 'roundOver'; readonly winners: readonly SeatId[] }
   | { readonly kind: 'left'; readonly seat: SeatId };
 
@@ -122,20 +131,45 @@ const turnOf = (state: MnemoState, id: SeatId, { now }: Moment): MnemoState['pha
 const after = (state: MnemoState, id: SeatId): SeatId | null =>
   nextInTurn(state.seats, state.seats.indexOf(id), (other) => !state.gone.includes(other));
 
-/** The turn moves on, and whatever was open closes. */
+/** Nothing has moved yet on this board. */
+const calmed = ({ living }: MnemoConfig): Pick<MnemoState, 'calm'> => (living ? { calm: 0 } : {});
+
+/** The turn moves on, and whatever was open closes. On a living board, something may move first. */
 const pass = (state: MnemoState, from: SeatId, open: readonly number[], at: Moment): Told => {
   const next = after(state, from);
   if (next === null) {
     return { state: { ...state, phase: { kind: 'over' } }, events: [] };
   }
+  const closed: MnemoEvent[] = open.length > 0 ? [{ kind: 'closed', cards: open }] : [];
+  const { living, columns } = state.config;
+  const calm = (state.calm ?? 0) + 1;
+  if (!living || calm < living.every) {
+    return {
+      state: { ...state, ...(living ? { calm } : {}), phase: turnOf(state, next, at) },
+      events: [...closed, { kind: 'turn', seat: next }],
+    };
+  }
+  const down = state.cards.flatMap(({ finder }, index) => (finder === null ? [index] : []));
+  const move = drawMovement(living.how, down, columns, at.random);
   return {
-    state: { ...state, phase: turnOf(state, next, at) },
-    events: [
-      ...(open.length > 0 ? [{ kind: 'closed' as const, cards: open }] : []),
-      { kind: 'turn', seat: next },
-    ],
+    state: {
+      ...state,
+      calm: 0,
+      phase: { kind: 'moving', seat: next, move, until: at.now + MOVE_MS },
+    },
+    events: [...closed, { kind: 'moving', move }],
   };
 };
+
+/** The cards are where they were going, and somebody plays. */
+const settle = (state: MnemoState, next: SeatId, move: Movement, at: Moment): Told => ({
+  state: {
+    ...state,
+    cards: afterMoving(state.cards, move, state.config.columns),
+    phase: turnOf(state, next, at),
+  },
+  events: [{ kind: 'turn', seat: next }],
+});
 
 const byPoints = (state: MnemoState, a: SeatId, b: SeatId): number =>
   (state.points[b] ?? 0) - (state.points[a] ?? 0);
@@ -178,6 +212,7 @@ const nextRound = (state: MnemoState, at: Moment): Told => {
       round,
       opener,
       cards: deal(state.config, at),
+      ...calmed(state.config),
       phase: turnOf(state, opener, at),
     },
     events: [
@@ -208,6 +243,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       opener,
       wins: none,
       points: none,
+      ...calmed(config),
       phase: { kind: 'over' },
     };
     return {
@@ -270,6 +306,8 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       case 'turn':
       case 'miss':
         return pass(state, state.phase.seat, state.phase.open, at);
+      case 'moving':
+        return settle(state, state.phase.seat, state.phase.move, at);
       case 'roundOver':
         return nextRound(state, at);
       case 'over':
@@ -295,6 +333,11 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
     if (left.phase.kind === 'turn' && left.phase.seat === id) {
       const passed = pass(left, id, left.phase.open, at);
       return { state: passed.state, events: [...events, ...passed.events] };
+    }
+    if (left.phase.kind === 'moving' && left.phase.seat === id) {
+      // What's moving goes on, and then it's the next one's turn.
+      const next = after(left, id) ?? id;
+      return { state: { ...left, phase: { ...left.phase, seat: next } }, events };
     }
     return { state: left, events };
   },

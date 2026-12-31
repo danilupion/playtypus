@@ -144,7 +144,7 @@ export const CardBack = () => (
   />
 );
 
-export const CardFront: Look['CardFront'] = ({ owner, children }) => (
+export const CardFront: Look['CardFront'] = ({ owner, settled = false, children }) => (
   <span
     data-avatar={owner?.avatar}
     className={cx(
@@ -169,13 +169,10 @@ export const CardFront: Look['CardFront'] = ({ owner, children }) => (
     {children}
     {owner && (
       <span
-        className={css({
-          position: 'absolute',
-          right: '-8%',
-          bottom: '-7%',
-          w: 'clamp(22px, 52%, 72px)',
-          animation: 'pop 0.35s 0.4s backwards',
-        })}
+        className={cx(
+          css({ position: 'absolute', right: '-8%', bottom: '-7%', w: 'clamp(22px, 52%, 72px)' }),
+          !settled && css({ animation: 'pop 0.35s 0.4s backwards' }),
+        )}
       >
         <Mark avatar={owner.avatar} className={css({ w: 'full', transform: 'rotate(8deg)' })} />
       </span>

@@ -159,7 +159,7 @@ export const CardBack = () => (
   />
 );
 
-export const CardFront: Look['CardFront'] = ({ owner, children }) => (
+export const CardFront: Look['CardFront'] = ({ owner, settled = false, children }) => (
   <span
     data-avatar={owner?.avatar}
     className={cx(
@@ -203,22 +203,24 @@ export const CardFront: Look['CardFront'] = ({ owner, children }) => (
     </span>
     {owner && (
       <span
-        className={css({
-          position: 'absolute',
-          right: '-5%',
-          top: '-7%',
-          w: 'clamp(18px, 36%, 44px)',
-          aspectRatio: '1',
-          display: 'grid',
-          placeItems: 'center',
-          borderRadius: 'full',
-          bg: 'strong',
-          color: 'onStrong',
-          fontWeight: '800',
-          fontSize: 'clamp(11px, 1.8vmin, 26px)',
-          lineHeight: '1',
-          animation: 'pop 0.35s 0.4s backwards',
-        })}
+        className={cx(
+          css({
+            position: 'absolute',
+            right: '-5%',
+            top: '-7%',
+            w: 'clamp(18px, 36%, 44px)',
+            aspectRatio: '1',
+            display: 'grid',
+            placeItems: 'center',
+            borderRadius: 'full',
+            bg: 'strong',
+            color: 'onStrong',
+            fontWeight: '800',
+            fontSize: 'clamp(11px, 1.8vmin, 26px)',
+            lineHeight: '1',
+          }),
+          !settled && css({ animation: 'pop 0.35s 0.4s backwards' }),
+        )}
       >
         {initialOf(owner.name)}
       </span>

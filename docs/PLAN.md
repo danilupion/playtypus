@@ -106,7 +106,8 @@ gateway; a rollback.
   which room it wants is closed, there's a limit to how many there are in all, and to how many visits an address can
   count; the privacy page says what the server's log and the copies keep; in a release, whatever runs dependencies can't
   write to the repository; and there's a private way to report a problem ([SECURITY.md](../SECURITY.md)).
-- Still to do: a rollback, and what a person checks: VoiceOver, two real phones,
+- A rollback wasn't tried: decided that it isn't worth it here. How to do one is in the [README](../README.md#releasing).
+- Still to do, what a person checks: VoiceOver, two real phones,
   the QR code from a real screen, and an evening of real games.
 
 ## M5 Crazy
@@ -125,6 +126,13 @@ In this order, each one released by itself:
   pairs, 4 threes and 3 fours. A card shows its dots only once it's turned over, and says them aloud too. The rules
   still mean the same for the matches being played, so a release doesn't end them.
 - To try it: in a room, Change, Mixed bag. For a short one: Quick, More options, Mixed.
+- **The living board:** two cards swap or a row shifts, every so many turns. It's a moment of its own between one turn and
+  the next, so nobody plays meanwhile and the next one has all their time; whoever comes back halfway sees it too. What
+  moves is drawn by chance from which places are face down, never from what's in them: the harness catches a board that
+  cheats. Whoever has asked for less movement sees the cards outlined and reads which ones they are. Matches being played
+  go on, and pages from before are told to reload. Still to do, if we like it: the board that turns, and found cards that
+  are replaced.
+- To try it: in a room, Change, Earthquake. For a lot of it: Quick, More options, One or the other, After every turn.
 
 **Checks:** the harness over every preset and thousands of random settings, since what breaks here is combinations; the
 leak test above all, for peek.

@@ -53,6 +53,8 @@ export const Card = ({
   const { CardBack, CardFront } = useLook();
   const [last, setLast] = useState(face);
   const [lastDots, setLastDots] = useState(dots);
+  // Already somebody's when it was put here: there's nothing to celebrate.
+  const [isSettled] = useState(owner !== null);
   if (face !== null && (face !== last || dots !== lastDots)) {
     setLast(face);
     setLastDots(dots);
@@ -73,7 +75,7 @@ export const Card = ({
         <CardBack />
       </span>
       <span className={cx(side, css({ transform: 'rotateY(180deg)' }))}>
-        <CardFront owner={owner}>
+        <CardFront owner={owner} settled={isSettled}>
           {last !== null && (
             <CardPicture
               deck={deck}

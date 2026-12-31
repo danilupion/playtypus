@@ -78,6 +78,52 @@ test('with mixed groups, a card says how many there are of it', async ({ device 
   }
 });
 
+test('on a living board the cards move, and whoever follows them finds them all', async ({
+  device,
+}) => {
+  test.slow();
+  const [ana, leo] = [await device(), await device({ reducedMotion: 'reduce' })];
+  await leo.join(await ana.open('Ana'), 'Leo');
+  await ana.choose('Quick', 'More options', 'One or the other', 'After every turn');
+  await expect(leo.page.getByText(/the board moves every turn/)).toBeVisible();
+  await ana.start();
+  const [playing, other] = (await inTurn(ana, leo)) as [Device, Device];
+  // Two that aren't alike, sooner or later: then something moves, and nobody plays until it's done.
+  for (let place = 0; playing.movements.length === 0; place += 1) {
+    const isFound = async (): Promise<boolean> =>
+      /found by/.test((await playing.card(place).getAttribute('aria-label')) ?? '');
+    if (!(await isFound())) {
+      await playing.card(place).click();
+      await expect(playing.card(place)).not.toHaveAccessibleName(/face down$/);
+    }
+    await playing.page.waitForTimeout(200);
+    if (/Not this time/.test(await playing.page.locator('header').innerText())) {
+      await expect.poll(() => playing.movements.length).toBe(1);
+    }
+  }
+  for (const { page, board } of [playing, other]) {
+    await expect(page.getByText('Eyes on the board!')).toBeVisible();
+    await expect(
+      page.getByText(/^(?:[A-C][1-4] and [A-C][1-4] swap places|Row [1-4] moves to the)/).first(),
+    ).toBeVisible();
+    await expect(board.locator('[aria-disabled=false]')).toHaveCount(0);
+  }
+  await expect(other.page.getByText(/^Your turn/).first()).toBeVisible();
+  await expect(playing.page.getByText('Eyes on the board!')).toBeHidden();
+  // The match fills the screen and stays put, whatever goes past its edges.
+  for (const { page } of [playing, other]) {
+    const slipped = await page.locator('main').evaluate((main) => {
+      main.scrollTo(0, 99);
+      return main.scrollTop;
+    });
+    expect(slipped).toBe(0);
+  }
+  await playMnemo([ana, leo]);
+  await expect(leo.page.getByRole('list', { name: 'How it ended' })).toBeVisible();
+  expect(ana.movements.length).toBeGreaterThan(1);
+  expect(leo.movements).toEqual(ana.movements);
+});
+
 test('a public room is in the lobby, and a private one never is', async ({ device }) => {
   const [ana, leo] = [await device(), await device()];
   await ana.open('Ana');

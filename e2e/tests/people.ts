@@ -1,6 +1,8 @@
+import type { MnemoEvent, MnemoView } from '@playtypus/games/mnemo/mnemo';
 import type { FromServer } from '@playtypus/protocol/live';
 import type { RoomView } from '@playtypus/room/view';
 
+import { afterMoving, type Movement } from '@playtypus/games/mnemo/living';
 import {
   test as base,
   type BrowserContext,
@@ -50,6 +52,15 @@ export class Device {
       }
     }
     throw new Error('It has never been in a room');
+  }
+
+  /** Everything a living board has said it did, in order. */
+  get movements(): Movement[] {
+    return this.heard
+      .filter((text) => text.startsWith('{"kind":"room"'))
+      .flatMap((text) => (JSON.parse(text) as Extract<FromServer, { kind: 'room' }>).news)
+      .flatMap((each) => (each.kind === 'game' ? (each.events as MnemoEvent[]) : []))
+      .flatMap((event) => (event.kind === 'moving' ? [event.move] : []));
   }
 
   async open(name: string): Promise<string> {
@@ -144,8 +155,8 @@ const isDown = (label: string): boolean => label.endsWith('face down');
 export const pictureOf = (label: string): string => label.split(', ')[1] ?? '';
 
 /**
- * Plays Mnemo to the end with what the cards say aloud, and remembers it all. Each move is made on the device whose
- * turn it is, by `turn`.
+ * Plays Mnemo to the end with what the cards say aloud, and remembers it all, wherever a living board takes them. Each
+ * move is made on the device whose turn it is, by `turn`.
  */
 export const playMnemo = async (
   devices: readonly Device[],
@@ -164,9 +175,13 @@ export const playMnemo = async (
     return;
   }
   await expect.poll(() => first.view.match).not.toBeNull();
+  let followed = first.movements.length;
   const read = async (device: Device, place: number): Promise<void> => {
     await expect(device.card(place)).not.toHaveAccessibleName(/face down$/);
-    known.set(place, pictureOf((await device.card(place).getAttribute('aria-label')) ?? ''));
+    const picture = pictureOf((await device.card(place).getAttribute('aria-label')) ?? '');
+    // What was seen there, or came from where it was seen.
+    expect(known.get(place) ?? picture).toBe(picture);
+    known.set(place, picture);
   };
   const look = async (device: Device, place: number): Promise<void> => {
     await turn(device, place);
@@ -205,6 +220,18 @@ export const playMnemo = async (
       return;
     }
     await expect(device.page.getByText(/^Your turn/).first()).toBeVisible();
+    const { rows = 0, columns = 0 } = (first.view.match?.view ?? {}) as Partial<MnemoView>;
+    const moves = first.movements;
+    for (const move of moves.slice(followed)) {
+      const places = Array.from({ length: rows * columns }, (_, place) => known.get(place));
+      known.clear();
+      for (const [place, picture] of afterMoving(places, move, columns).entries()) {
+        if (picture !== undefined) {
+          known.set(place, picture);
+        }
+      }
+    }
+    followed = moves.length;
     const down = (await device.cards()).flatMap((label, place) => (isDown(label) ? [place] : []));
     const alike = (place: number): number[] =>
       down.filter(

@@ -54,6 +54,10 @@ shouldn't know.
 versions, builds the images that changed (migrations, API, web app) and writes their tags into
 `helm-charts/playtypus/values.yaml`.
 
+To go back to an earlier version, put its tags there again, in a commit that says `[skip ci]`: without it, the release
+workflow finds the newer versions ahead of the chart and ships them again. So will the next push to `main`, which should
+bring the fix.
+
 A deployment gives the chart its host, gateway, registry and secrets; `helm-charts/playtypus/ci/example-values.yaml` has
 one of everything. It needs Postgres with the two roles in `db/local/init.sh`, and the name and email of whoever runs it,
 which the privacy page shows. That page also says that the gateway's log lasts a few days and the backups about three

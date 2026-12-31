@@ -7,6 +7,7 @@ import {
   mnemoConfig,
   type MnemoReason,
 } from '@playtypus/games/mnemo/config';
+import { movements } from '@playtypus/games/mnemo/living';
 import { deckIds, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
 import { css } from 'styled-system/css';
@@ -16,6 +17,7 @@ import { CardPicture } from '@/ui/Sprite';
 import { Stepper } from '@/ui/Stepper';
 
 const TURNS = [null, 10, 15, 20, 30, 45, 60] as const;
+const EVERY = [1, 2, 3, 5] as const;
 const MATCHES = {
   one: { kind: 'rounds', rounds: 1, by: 'rounds' },
   three: { kind: 'rounds', rounds: 3, by: 'rounds' },
@@ -50,6 +52,11 @@ export const Settings = ({
   const locale = useLocale();
   const set = (change: Partial<MnemoConfig>): void => {
     onChange({ ...config, ...change });
+  };
+  const live = (living: MnemoConfig['living'] | null): void => {
+    // A board that stays still says nothing of it, as those from before there was another.
+    const { living: _, ...still } = config;
+    onChange(living ? { ...still, living } : still);
   };
   const reason = whyNot(config);
   const matchLabel = (id: MatchId): string => {
@@ -137,6 +144,26 @@ export const Settings = ({
           set({ turnSeconds: seconds === 'null' ? null : Number(seconds) });
         }}
       />
+      <Choice
+        name="living"
+        legend={t('living')}
+        options={(['still', ...movements] as const).map((how) => ({ value: how, label: t(how) }))}
+        value={config.living?.how ?? 'still'}
+        onChange={(how) => {
+          live(how === 'still' ? null : { how, every: config.living?.every ?? 2 });
+        }}
+      />
+      {config.living && (
+        <Choice
+          name="every"
+          legend={t('every')}
+          options={EVERY.map((every) => ({ value: String(every), label: t('turns', { every }) }))}
+          value={String(config.living.every)}
+          onChange={(every) => {
+            live({ how: config.living?.how ?? 'both', every: Number(every) });
+          }}
+        />
+      )}
       <Choice
         name="match"
         legend={t('match')}

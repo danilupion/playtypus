@@ -2,7 +2,7 @@ import type { MnemoView } from '@playtypus/games/mnemo/mnemo';
 
 import { type DeckId, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'styled-system/css';
 
 import { sheetOf } from '@/ui/sheets';
@@ -11,6 +11,7 @@ import type { MatchProps } from '../game-ui';
 
 import { Card } from './Card';
 import { placeName, step } from './places';
+import { useMoving } from './useMoving';
 
 const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
   const t = useTranslations('mnemo.card');
@@ -33,11 +34,31 @@ const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
   };
 };
 
+/** A card on its way: it's pointed out too, for whoever has asked for nothing to move. */
+const onItsWay = css({
+  borderRadius: 'card',
+  outline: '4px solid token(colors.strong)',
+  outlineOffset: '1px',
+});
+// Once whatever was open has closed. The rules give it `MOVE_MS` in all.
+const under = css({
+  zIndex: '2',
+  animation: 'glide 1.3s 0.55s ease-in-out forwards, dip 1.3s 0.55s ease-in-out',
+});
+const over = css({
+  zIndex: '3',
+  animation: 'glide 1.3s 0.55s ease-in-out forwards, lift 1.3s 0.55s ease-in-out',
+});
+
+/** Between the cards, for them and for whatever goes from one place to another. */
+const gap = { '--gap': 'clamp(4px, 1.3cqmin, 20px)' } as CSSProperties;
+
 /** The cards: a grid that the arrows go round, with one stop for the tab key. */
 export const Board = (props: MatchProps<MnemoView>) => {
   const { view, players, mine, act } = props;
   const t = useTranslations('mnemo');
   const label = useCardLabel(props);
+  const moving = useMoving(view);
   const board = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const { rows, columns, phase } = view;
@@ -67,6 +88,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
       aria-rowcount={rows}
       aria-colcount={columns}
       style={{
+        ...gap,
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
         // Neither too wide nor too long for a card, in whatever room there is.
@@ -75,7 +97,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
       }}
       className={css({
         display: 'grid',
-        gap: 'clamp(4px, 1.3cqmin, 20px)',
+        gap: 'var(--gap)',
         perspective: '1400px',
       })}
     >
@@ -86,11 +108,16 @@ export const Board = (props: MatchProps<MnemoView>) => {
             const isOpen = open.includes(index);
             const owner = players.find(({ id }) => id === card.finder) ?? null;
             const canTurn = turn !== null && card.face === null;
+            const path = moving.styleOf(index);
             return (
               <div
                 key={column}
                 role="gridcell"
-                className={css({ minW: '0', minH: '0', containerType: 'size' })}
+                style={path ?? undefined}
+                className={cx(
+                  css({ minW: '0', minH: '0', containerType: 'size' }),
+                  path && cx(onItsWay, moving.isOver(index) ? over : under),
+                )}
               >
                 <button
                   type="button"
@@ -130,6 +157,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
                   )}
                 >
                   <Card
+                    key={moving.cardIn(index)}
                     deck={view.deck}
                     face={card.face}
                     dots={view.group === 'mixed' ? card.size : null}

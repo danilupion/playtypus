@@ -258,7 +258,8 @@ export const MatchScreen = ({ match, at }: { match: Match; at: number }) => {
       className={css({
         position: 'relative',
         h: '100dvh',
-        overflow: 'hidden',
+        // Not `hidden`: whatever brings a card into view could still scroll that.
+        overflow: 'clip',
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
         gridTemplateRows: 'auto minmax(0, 1fr) auto',

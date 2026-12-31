@@ -6,7 +6,11 @@ import { playThrough, replay, someSeats } from '@playtypus/engine/testing/harnes
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import type { MnemoConfig } from './mnemo/config.js';
+import type { Movement } from './mnemo/living.js';
+
 import { games } from './games.js';
+import { mnemo } from './mnemo/mnemo.js';
 import { knockoutTrial, mnemoTrial, trials } from './testing/trials.js';
 
 it('Every game is on trial', () => {
@@ -152,6 +156,25 @@ describe('The harness notices', () => {
       },
     }));
     expect(play(spoilt)).toThrow(/an event tells/);
+  });
+
+  it('a board that moves by what its cards are', () => {
+    const { config } = mnemo.presets.find(({ id }) => id === 'earthquake') ?? {};
+    const spoilt = spoil(mnemoTrial, (game) => ({
+      presets: [{ id: 'spoilt', config: config as MnemoConfig }],
+      timeout: (state, at) => {
+        const told = game.timeout(state, at);
+        const { phase, cards } = told.state;
+        const down = cards.flatMap(({ finder }, index) => (finder === null ? [index] : []));
+        const [one = 0] = down;
+        const pair = down.find((index) => index !== one && cards[index]?.face === cards[one]?.face);
+        const move: Movement = { kind: 'swap', cards: [one, pair ?? 0] };
+        return phase.kind === 'moving'
+          ? { ...told, state: { ...told.state, phase: { ...phase, move } } }
+          : told;
+      },
+    }));
+    expect(play(spoilt)).toThrow(/view tells/);
   });
 
   it('a hand told before everyone has thrown', () => {
