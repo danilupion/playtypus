@@ -189,11 +189,13 @@ export const es: Messages = {
       mixed: 'Popurrí',
       earthquake: 'Terremoto',
       minefield: 'Campo de minas',
+      frenzy: 'Frenesí',
     },
     summary: {
       groups:
         '{group, select, 2 {Parejas} 3 {Tríos} 4 {Cuartetos} 5 {Quintetos} mixed {Grupos mezclados} other {Sextetos}}, {columns} × {rows} cartas',
       noClock: 'sin reloj',
+      realTime: 'todo el mundo a la vez',
       clock: '{seconds} s por turno',
       living: {
         swap: '{every, plural, one {dos cartas se cambian cada turno} other {dos cartas se cambian cada # turnos}}',
@@ -224,6 +226,11 @@ export const es: Messages = {
       both: 'Una cosa o la otra',
       every: 'Se mueve',
       turns: '{every, plural, one {Después de cada turno} other {Cada # turnos}}',
+      pace: 'Quién juega',
+      inTurns: 'Por turnos',
+      atOnce: 'Todo el mundo a la vez',
+      atOnceIs:
+        'Quien levanta la última carta de un grupo se lo queda entero, y si fallas paras dos segundos.',
       special: 'Cartas especiales, escondidas entre las demás',
       specialToo: 'Y {count, plural, one {# carta especial} other {# cartas especiales}}.',
       each: 'De cada una, al menos',
@@ -236,6 +243,7 @@ export const es: Messages = {
       tooFewCards: 'Son muy pocas cartas: tiene que haber al menos 12.',
       tooManyCards: 'Son demasiadas cartas: 60 como mucho.',
       cardsLeftOver: 'Las cartas no se pueden repartir en grupos de ese tamaño: sobrarían.',
+      notInRealTime: 'Eso solo funciona jugando por turnos.',
       tooManySpecial: 'Son demasiadas cartas especiales: como mucho, la mitad.',
       tooFewGroups: 'Tiene que haber al menos 4 grupos por encontrar.',
       deckTooSmall: 'No hay tantos dibujos distintos para tantas cartas.',
@@ -247,6 +255,7 @@ export const es: Messages = {
       upOf: '{place}, {picture}, hay {size} iguales',
       found: '{place}, {picture}, de {name}',
       used: '{place}, {picture}, ya usada',
+      openBy: '{card}, levantada por {name}',
     },
     turn: {
       mine: 'Te toca, {name}',
@@ -316,6 +325,14 @@ export const es: Messages = {
     shuffling: {
       title: '¡Todo cambia!',
       text: 'Olvida dónde estaban: las cartas cambian de sitio',
+    },
+    rush: {
+      ready: '¿A punto?',
+      how: '¡Sin turnos! La última carta de un grupo se lo lleva entero',
+      title: '¡A la vez!',
+      first: 'Levanta cualquier carta',
+      stopped: '¡Esta vez no!',
+      wait: 'Espera dos segundos',
     },
     misses: 'pierde un turno',
     moving: {

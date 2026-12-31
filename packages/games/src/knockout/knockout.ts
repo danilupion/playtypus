@@ -313,6 +313,7 @@ export const knockout: Game<
       : [];
   },
 
+  free: () => [],
   deadline: ({ phase }) => (phase.kind === 'over' ? null : phase.until),
 
   timeout(state, at) {

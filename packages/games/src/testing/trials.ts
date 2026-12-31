@@ -19,12 +19,14 @@ import { hands } from '../knockout/knockout.js';
 import { cardsOf, limits, mnemoConfig } from '../mnemo/config.js';
 import { movements } from '../mnemo/living.js';
 import { mnemo } from '../mnemo/mnemo.js';
+import { openIn } from '../mnemo/rush.js';
 import { specialOf, specials } from '../mnemo/special.js';
 
 /** Whether this viewer sees what's in a place; without one, whether everybody does. */
 const shows = ({ cards, phase }: MnemoState, index: number, viewer?: Viewer): boolean =>
   cards[index]?.finder !== null ||
   ('open' in phase && phase.open.includes(index)) ||
+  (phase.kind === 'rush' && openIn(phase.tries).includes(index)) ||
   (phase.kind === 'peeking' &&
     viewer?.seats.includes(phase.seat) === true &&
     phase.chosen.includes(index));
@@ -44,6 +46,7 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
           null,
           random.int(limits.turnSeconds.min, limits.turnSeconds.max),
         ]),
+        ...random.pick([{}, { realTime: true }]),
         match: random.pick([
           { kind: 'rounds', rounds: random.pick([1, 3, 5]), by: random.pick(['rounds', 'points']) },
           { kind: 'first', wins: random.pick([2, 3]) },
@@ -85,7 +88,13 @@ export const mnemoTrial: Trial<MnemoConfig, MnemoState, MnemoMove, MnemoView, Mn
       return { kind: 'turnOver', card: random.pick(theirs) };
     }
     const chosen = state.phase.kind === 'peek' ? state.phase.chosen : [];
-    const open = 'open' in state.phase ? state.phase.open : [];
+    // In real time, somebody else's will do too.
+    const open =
+      state.phase.kind === 'rush'
+        ? openIn(state.phase.tries)
+        : 'open' in state.phase
+          ? state.phase.open
+          : [];
     const closed = state.cards.flatMap((_, index) =>
       shows(state, index) || chosen.includes(index) ? [] : [index],
     );

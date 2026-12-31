@@ -1,4 +1,4 @@
-import type { Game, Moment, SeatId, Step } from '@playtypus/engine/game';
+import type { Game, Moment, Refusal, SeatId, Step } from '@playtypus/engine/game';
 
 import { nextInTurn, rank } from '@playtypus/engine/game';
 import { decks } from '@playtypus/pictures/decks';
@@ -9,6 +9,7 @@ import type { Movement } from './living.js';
 
 import { mnemoConfig, mnemoPresets, mnemoSeating, sizesOf, specialsOf } from './config.js';
 import { afterMoving, drawMovement, movement } from './living.js';
+import { isStopped, openIn, READY_MS, turnOver } from './rush.js';
 import { faceOf, type Special, specialOf } from './special.js';
 
 /** How long the cards of a miss stay face up, for everyone to learn them. */
@@ -69,6 +70,13 @@ const phase = z.discriminatedUnion('kind', [
   }),
   /** Every card that's face down changes places. Nobody is told where to. */
   z.object({ kind: z.literal('shuffling'), seat, open: z.array(place), until: z.number() }),
+  /** In real time: everyone's about to begin. */
+  z.object({ kind: z.literal('ready'), until: z.number() }),
+  /** In real time: everyone plays, each at a try of their own. */
+  z.object({
+    kind: z.literal('rush'),
+    tries: z.array(z.object({ seat, open: z.array(place), until: z.number().nullable() })),
+  }),
   z.object({ kind: z.literal('roundOver'), until: z.number() }),
   z.object({ kind: z.literal('over') }),
 ]);
@@ -106,6 +114,8 @@ export type MnemoMove = z.infer<typeof mnemoMove>;
 export type MnemoEvent =
   | { readonly kind: 'dealt'; readonly round: number }
   | { readonly kind: 'turn'; readonly seat: SeatId }
+  /** Everyone, at once. */
+  | { readonly kind: 'go' }
   | {
       readonly kind: 'turnedOver';
       readonly seat: SeatId;
@@ -215,6 +225,15 @@ const fresh = ({ living, special }: MnemoConfig): Pick<MnemoState, 'calm' | 'got
   ...(special ? { got: [], missing: [] } : {}),
 });
 
+/** How a round begins: with somebody's turn, or with everyone getting ready. */
+const begin = (state: MnemoState, opener: SeatId, at: Moment): Told =>
+  state.config.realTime
+    ? { state: { ...state, phase: { kind: 'ready', until: at.now + READY_MS } }, events: [] }
+    : {
+        state: { ...state, phase: turnOf(state, opener, at) },
+        events: [{ kind: 'turn', seat: opener }],
+      };
+
 /** Whose turn is next, past those who miss theirs. Null if there's nobody. */
 const nextOf = (
   state: MnemoState,
@@ -314,18 +333,71 @@ const find = (
   at: Moment,
 ): Told => {
   const cards = placesOf(state, face);
-  const found: MnemoState = {
-    ...state,
-    cards: give(state.cards, [...cards, ...jokers], id),
-    ...gotLast(state, face),
-    phase: turnOf(state, id, at),
-  };
+  return foundBy(
+    {
+      ...state,
+      cards: give(state.cards, [...cards, ...jokers], id),
+      ...gotLast(state, face),
+      phase: turnOf(state, id, at),
+    },
+    id,
+    cards,
+    at,
+  );
+};
+
+/** A group has just been found. If it was the last one, that's the round. */
+const foundBy = (found: MnemoState, id: SeatId, cards: readonly number[], at: Moment): Told => {
   const events: MnemoEvent[] = [{ kind: 'found', seat: id, cards }];
   if (found.cards.some((card) => card.finder === null && specialOf(card.face) === null)) {
     return { state: found, events };
   }
   const ended = endRound(found, at);
   return { state: ended.state, events: [...events, ...ended.events] };
+};
+
+/**
+ * In real time, somebody turns a card over. Whoever is late, because another was faster or their own last one was a
+ * miss, has done nothing wrong: they're refused without a word.
+ */
+const rush = (state: MnemoState, id: SeatId, index: number, at: Moment): Told | Refusal => {
+  const { cards, phase: now } = state;
+  const card = cards[index];
+  if (
+    now.kind !== 'rush' ||
+    !card ||
+    card.finder !== null ||
+    openIn(now.tries).includes(index) ||
+    !mnemo.free(state).includes(id)
+  ) {
+    return { refused: 'tooLate' };
+  }
+  const turned = turnOver(
+    cards.map(({ face }) => face),
+    now.tries,
+    id,
+    index,
+    at.now,
+  );
+  const next: MnemoState = { ...state, phase: { kind: 'rush', tries: turned.tries } };
+  const event: MnemoEvent = {
+    kind: 'turnedOver',
+    seat: id,
+    card: index,
+    face: card.face,
+    size: sizeOf(state, card.face),
+  };
+  if (turned.kind === 'found') {
+    const found = foundBy({ ...next, cards: give(cards, turned.cards, id) }, id, turned.cards, at);
+    return { state: found.state, events: [event, ...found.events] };
+  }
+  return {
+    state: next,
+    events:
+      turned.kind === 'missed'
+        ? [event, { kind: 'missed', seat: id, cards: turned.cards }]
+        : [event],
+  };
 };
 
 /** The cards that are face down, in any other order. */
@@ -444,20 +516,12 @@ const endRound = (state: MnemoState, { now }: Moment): Told => {
 const nextRound = (state: MnemoState, at: Moment): Told => {
   const opener = after(state, state.opener) ?? state.opener;
   const round = state.round + 1;
-  return {
-    state: {
-      ...state,
-      round,
-      opener,
-      cards: deal(state.config, at),
-      ...fresh(state.config),
-      phase: turnOf(state, opener, at),
-    },
-    events: [
-      { kind: 'dealt', round },
-      { kind: 'turn', seat: opener },
-    ],
-  };
+  const begun = begin(
+    { ...state, round, opener, cards: deal(state.config, at), ...fresh(state.config) },
+    opener,
+    at,
+  );
+  return { state: begun.state, events: [{ kind: 'dealt', round }, ...begun.events] };
 };
 
 export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEvent> = {
@@ -484,16 +548,14 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       ...fresh(config),
       phase: { kind: 'over' },
     };
-    return {
-      state: { ...state, phase: turnOf(state, opener, at) },
-      events: [
-        { kind: 'dealt', round: 1 },
-        { kind: 'turn', seat: opener },
-      ],
-    };
+    const begun = begin(state, opener, at);
+    return { state: begun.state, events: [{ kind: 'dealt', round: 1 }, ...begun.events] };
   },
 
   play(state, id, move, at) {
+    if (state.config.realTime) {
+      return move.kind === 'turnOver' ? rush(state, id, move.card, at) : { refused: 'notNow' };
+    }
     const { phase: now } = state;
     if (!('open' in now) || !mnemo.waiting(state).includes(id)) {
       return { refused: 'notYourTurn' };
@@ -587,7 +649,17 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
     now.kind === 'turn' || now.kind === 'peek' || now.kind === 'peeking' || now.kind === 'steal'
       ? [now.seat]
       : [],
-  deadline: ({ phase: now }) => (now.kind === 'over' ? null : now.until),
+  free: (state) => {
+    const { phase: now } = state;
+    return now.kind === 'rush' ? playing(state).filter((id) => !isStopped(now.tries, id)) : [];
+  },
+  deadline({ phase: now }) {
+    if (now.kind === 'rush') {
+      const stops = now.tries.flatMap(({ until }) => (until === null ? [] : [until]));
+      return stops.length > 0 ? Math.min(...stops) : null;
+    }
+    return now.kind === 'over' ? null : now.until;
+  },
 
   timeout(state, at) {
     switch (state.phase.kind) {
@@ -605,6 +677,25 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
       case 'shuffling': {
         const { seat: id, open } = state.phase;
         return { state: goOn(shuffled(state, open, at), id, open, at), events: [] };
+      }
+      case 'ready':
+        return {
+          state: { ...state, phase: { kind: 'rush', tries: [] } },
+          events: [{ kind: 'go' }],
+        };
+      case 'rush': {
+        // Whoever has been stopped for long enough goes on, with nothing open.
+        const { tries } = state.phase;
+        const isDone = ({ until }: (typeof tries)[number]): boolean =>
+          until !== null && until <= at.now;
+        const cards = openIn(tries.filter(isDone));
+        return {
+          state: {
+            ...state,
+            phase: { kind: 'rush', tries: tries.filter((each) => !isDone(each)) },
+          },
+          events: cards.length > 0 ? [{ kind: 'closed', cards }] : [],
+        };
       }
       case 'roundOver':
         return nextRound(state, at);
@@ -631,6 +722,17 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
     const events: MnemoEvent[] = [{ kind: 'left', seat: id }];
     if (playing(left).length < 2) {
       return { state: { ...left, phase: { kind: 'over' } }, events };
+    }
+    if (left.phase.kind === 'rush') {
+      const { tries } = left.phase;
+      const cards = openIn(tries.filter((each) => each.seat === id));
+      return {
+        state: {
+          ...left,
+          phase: { kind: 'rush', tries: tries.filter((each) => each.seat !== id) },
+        },
+        events: cards.length > 0 ? [...events, { kind: 'closed', cards }] : events,
+      };
     }
     if ('open' in left.phase && left.phase.kind !== 'miss' && left.phase.seat === id) {
       // Whatever they were at is left there, but for cards already on the move.
@@ -662,7 +764,7 @@ export const mnemo: Game<MnemoConfig, MnemoState, MnemoMove, MnemoView, MnemoEve
 
   view(state, viewer) {
     const { phase: now } = state;
-    const open = 'open' in now ? now.open : [];
+    const open = now.kind === 'rush' ? openIn(now.tries) : 'open' in now ? now.open : [];
     // The only thing on this board that isn't for everyone.
     const peeked = now.kind === 'peeking' && viewer.seats.includes(now.seat) ? now.chosen : [];
     return {

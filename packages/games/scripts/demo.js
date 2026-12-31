@@ -25,7 +25,7 @@ function* play({ game, move }, preset, seats) {
     if (resultOf(game, match)) {
       return;
     }
-    const waiting = game.waiting(match.state);
+    const waiting = [...game.waiting(match.state), ...game.free(match.state)];
     if (waiting.length > 0) {
       const seat = chance.pick(waiting);
       now += 1_000;

@@ -170,7 +170,10 @@ export const resume = (games: Games, room: Room, device: string, now: number): R
   }
   const isHere = (id: string): boolean =>
     room.devices[seatById(room, id)?.device ?? '']?.lostAt === null;
-  return hold && !waiting(games, room.playing).every(isHere)
+  // Where there are no turns, whoever came back first would have the board to themselves.
+  const { match } = room.playing;
+  const wanted = [...waiting(games, room.playing), ...gameOf(games, match.game).free(match.state)];
+  return hold && !wanted.every(isHere)
     ? {
         ...forgiven,
         playing: { ...forgiven.playing, hold: { until: hold.until ?? now + times.hold } },

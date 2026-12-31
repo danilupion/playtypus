@@ -66,6 +66,7 @@ export const Card = ({
   face,
   dots,
   owner,
+  opener,
   isUsed,
 }: {
   deck: string;
@@ -73,10 +74,12 @@ export const Card = ({
   /** None if every group has as many. */
   dots: number | null;
   owner: { avatar: number; name: string } | null;
+  /** Whoever has it open, where there are no turns to tell. */
+  opener: { avatar: number; name: string } | null;
   /** A special card that has done what it does. */
   isUsed: boolean;
 }) => {
-  const { CardBack, CardFront } = useLook();
+  const { CardBack, CardFront, Mark } = useLook();
   const [last, setLast] = useState(face);
   const [lastDots, setLastDots] = useState(dots);
   // Already somebody's when it was put here: there's nothing to celebrate.
@@ -117,6 +120,12 @@ export const Card = ({
             last !== null && <CardPicture deck={deck} picture={last} className={big} />
           )}
           {lastDots !== null && owner === null && <Dots size={lastDots} />}
+          {opener && owner === null && (
+            <Mark
+              avatar={opener.avatar}
+              className={css({ position: 'absolute', right: '0', bottom: '0', w: '42cqmin' })}
+            />
+          )}
         </CardFront>
       </span>
     </span>

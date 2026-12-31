@@ -1,5 +1,6 @@
 import type { MnemoView } from '@playtypus/games/mnemo/mnemo';
 
+import { isStopped, openIn } from '@playtypus/games/mnemo/rush';
 import { specialOf } from '@playtypus/games/mnemo/special';
 import { type DeckId, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
@@ -29,6 +30,7 @@ const canChoose = ({ cards, phase }: MnemoView, seat: string | null, index: numb
   }
   switch (phase.kind) {
     case 'turn':
+    case 'rush':
       return card.face === null;
     case 'peek':
       return card.face === null && !phase.chosen.includes(index);
@@ -37,6 +39,21 @@ const canChoose = ({ cards, phase }: MnemoView, seat: string | null, index: numb
     default:
       return false;
   }
+};
+
+/** In real time, who turned over a card that nobody has found yet. */
+const openerOf = ({ phase }: MnemoView, index: number): string | null =>
+  phase.kind === 'rush'
+    ? (phase.tries.find(({ open }) => open.includes(index))?.seat ?? null)
+    : null;
+
+/** Whichever of this device's seats can do something now. */
+const moverOf = ({ phase, players }: MnemoView, mine: readonly string[]): string | null => {
+  if (phase.kind === 'rush') {
+    const free = players.filter(({ seat, gone }) => !gone && !isStopped(phase.tries, seat));
+    return free.find(({ seat }) => mine.includes(seat))?.seat ?? null;
+  }
+  return 'seat' in phase && mine.includes(phase.seat) ? phase.seat : null;
 };
 
 const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
@@ -56,12 +73,15 @@ const useCardLabel = ({ view, players }: MatchProps<MnemoView>) => {
     const picture =
       decks[view.deck as DeckId].pictures.find(({ id }) => id === card.face)?.name[locale] ?? '';
     const finder = players.find(({ id }) => id === card.finder);
+    const opener = players.find(({ id }) => id === openerOf(view, index));
     if (finder) {
       return t('found', { place, picture, name: finder.name });
     }
-    return view.group === 'mixed' && card.size !== null
-      ? t('upOf', { place, picture, size: card.size })
-      : t('up', { place, picture });
+    const up =
+      view.group === 'mixed' && card.size !== null
+        ? t('upOf', { place, picture, size: card.size })
+        : t('up', { place, picture });
+    return opener ? t('openBy', { card: up, name: opener.name }) : up;
   };
 };
 
@@ -107,8 +127,16 @@ export const Board = (props: MatchProps<MnemoView>) => {
     new Image().src = signSheetUrl;
   }, [sheet]);
 
-  const seat = 'seat' in phase && mine.includes(phase.seat) ? phase.seat : null;
-  const open = 'open' in phase ? phase.open : [];
+  const seat = moverOf(view, mine);
+  const open = phase.kind === 'rush' ? openIn(phase.tries) : 'open' in phase ? phase.open : [];
+  const missed =
+    phase.kind === 'rush'
+      ? openIn(phase.tries.filter(({ until }) => until !== null))
+      : phase.kind === 'miss'
+        ? phase.open
+        : [];
+  /** They've missed, and everybody else goes on. */
+  const hasToWait = phase.kind === 'rush' && mine.some((id) => isStopped(phase.tries, id));
   const chosen = 'chosen' in phase ? phase.chosen : [];
   /** To the middle of the board, if it's one of those that change places. */
   const toMiddle = (index: number): CSSProperties | null =>
@@ -195,7 +223,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
                       w: 'full',
                       h: 'full',
                       borderRadius: 'card',
-                      transition: 'transform 0.2s',
+                      transition: 'transform 0.2s, opacity 0.2s',
                       _focusVisible: { zIndex: '4' },
                     }),
                     canTurn
@@ -205,7 +233,8 @@ export const Board = (props: MatchProps<MnemoView>) => {
                         })
                       : css({ cursor: 'default' }),
                     isOpen && css({ transform: 'scale(1.07) rotate(2deg)', zIndex: '3' }),
-                    isOpen && phase.kind === 'miss' && css({ animation: 'shake 0.4s 0.4s' }),
+                    missed.includes(index) && css({ animation: 'shake 0.4s 0.4s' }),
+                    hasToWait && !isOpen && css({ opacity: '0.55' }),
                     holding && css({ touchAction: 'none', userSelect: 'none', cursor: 'pointer' }),
                   )}
                   {...holding}
@@ -220,6 +249,7 @@ export const Board = (props: MatchProps<MnemoView>) => {
                     face={isVeiled ? null : card.face}
                     dots={view.group === 'mixed' ? card.size : null}
                     owner={owner}
+                    opener={players.find(({ id }) => id === openerOf(view, index)) ?? null}
                     isUsed={isUsed(view, index)}
                   />
                 </button>

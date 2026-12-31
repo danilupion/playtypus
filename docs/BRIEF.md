@@ -97,6 +97,9 @@ else is optional, set by the host, with named presets on top.
   is drawn, then moves on one player each round.
 - **In real time everyone sees everything,** and a group goes to whoever turns over its last card, in the order the
   server hears them. A miss closes your cards and stops you for two seconds. A slow connection does lose close calls.
+  Whatever is face up counts, a miss that hasn't closed yet too, and each open card says who turned it over. Everyone
+  begins together, after three seconds to be ready. What's about turns isn't for real time: the clock, the living board
+  and the special cards.
 - **Everyone sees the same pictures:** never the device's own emoji ([ADR-0006](adr/0006-pictures.md)).
 
 ## Knockout

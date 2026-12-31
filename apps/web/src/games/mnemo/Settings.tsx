@@ -62,6 +62,12 @@ export const Settings = ({
     const { living: _, ...still } = config;
     onChange(living ? { ...still, living } : still);
   };
+  const race = (isOn: boolean): void => {
+    const { realTime: _, ...turns } = config;
+    // What's about turns goes with them.
+    const { living: _living, special: _special, ...plain } = turns;
+    onChange(isOn ? { ...plain, turnSeconds: null, realTime: true } : turns);
+  };
   const have = (kinds: Special[], each: number): void => {
     const { special: _, ...plain } = config;
     onChange(kinds.length > 0 ? { ...plain, special: { kinds, each } } : plain);
@@ -144,70 +150,91 @@ export const Settings = ({
         }}
       />
       <Choice
-        name="turn"
-        legend={t('turn')}
-        options={TURNS.map((seconds) => ({
-          value: String(seconds),
-          label: seconds === null ? t('noClock') : t('seconds', { seconds }),
-        }))}
-        value={String(config.turnSeconds)}
-        onChange={(seconds) => {
-          set({ turnSeconds: seconds === 'null' ? null : Number(seconds) });
+        name="pace"
+        legend={t('pace')}
+        options={(['inTurns', 'atOnce'] as const).map((pace) => ({ value: pace, label: t(pace) }))}
+        value={config.realTime ? 'atOnce' : 'inTurns'}
+        onChange={(pace) => {
+          race(pace === 'atOnce');
         }}
       />
-      <Choice
-        name="living"
-        legend={t('living')}
-        options={(['still', ...movements] as const).map((how) => ({ value: how, label: t(how) }))}
-        value={config.living?.how ?? 'still'}
-        onChange={(how) => {
-          live(how === 'still' ? null : { how, every: config.living?.every ?? 2 });
-        }}
-      />
-      {config.living && (
-        <Choice
-          name="every"
-          legend={t('every')}
-          options={EVERY.map((every) => ({ value: String(every), label: t('turns', { every }) }))}
-          value={String(config.living.every)}
-          onChange={(every) => {
-            live({ how: config.living?.how ?? 'both', every: Number(every) });
-          }}
-        />
-      )}
-      <Choices
-        legend={t('special')}
-        className={css({ display: 'grid', gap: '2' })}
-        optionClass={css({ justifyContent: 'start', textAlign: 'left', py: '1.5' })}
-        options={specials.map((kind) => ({
-          value: kind,
-          label: (
-            <>
-              <Sign sign={kind} className={css({ w: '9' })} />
-              <span>
-                <b className={css({ fontWeight: '800' })}>{says(`${kind}.name`)}</b>
-                <span className={css({ display: 'block', fontSize: 'sm', fontWeight: '600' })}>
-                  {says(`${kind}.does`)}
-                </span>
-              </span>
-            </>
-          ),
-        }))}
-        values={config.special?.kinds ?? []}
-        onChange={(kinds) => {
-          have(kinds, config.special?.each ?? 1);
-        }}
-      />
-      {config.special && (
-        <Choice
-          name="each"
-          legend={t('each')}
-          options={EACH.map((each) => ({ value: String(each), label: each }))}
-          value={String(config.special.each)}
-          onChange={(each) => {
-            have(config.special?.kinds ?? [], Number(each));
-          }}
-        />
+      {config.realTime ? (
+        <p>{t('atOnceIs')}</p>
+      ) : (
+        <>
+          <Choice
+            name="turn"
+            legend={t('turn')}
+            options={TURNS.map((seconds) => ({
+              value: String(seconds),
+              label: seconds === null ? t('noClock') : t('seconds', { seconds }),
+            }))}
+            value={String(config.turnSeconds)}
+            onChange={(seconds) => {
+              set({ turnSeconds: seconds === 'null' ? null : Number(seconds) });
+            }}
+          />
+          <Choice
+            name="living"
+            legend={t('living')}
+            options={(['still', ...movements] as const).map((how) => ({
+              value: how,
+              label: t(how),
+            }))}
+            value={config.living?.how ?? 'still'}
+            onChange={(how) => {
+              live(how === 'still' ? null : { how, every: config.living?.every ?? 2 });
+            }}
+          />
+          {config.living && (
+            <Choice
+              name="every"
+              legend={t('every')}
+              options={EVERY.map((every) => ({
+                value: String(every),
+                label: t('turns', { every }),
+              }))}
+              value={String(config.living.every)}
+              onChange={(every) => {
+                live({ how: config.living?.how ?? 'both', every: Number(every) });
+              }}
+            />
+          )}
+          <Choices
+            legend={t('special')}
+            className={css({ display: 'grid', gap: '2' })}
+            optionClass={css({ justifyContent: 'start', textAlign: 'left', py: '1.5' })}
+            options={specials.map((kind) => ({
+              value: kind,
+              label: (
+                <>
+                  <Sign sign={kind} className={css({ w: '9' })} />
+                  <span>
+                    <b className={css({ fontWeight: '800' })}>{says(`${kind}.name`)}</b>
+                    <span className={css({ display: 'block', fontSize: 'sm', fontWeight: '600' })}>
+                      {says(`${kind}.does`)}
+                    </span>
+                  </span>
+                </>
+              ),
+            }))}
+            values={config.special?.kinds ?? []}
+            onChange={(kinds) => {
+              have(kinds, config.special?.each ?? 1);
+            }}
+          />
+          {config.special && (
+            <Choice
+              name="each"
+              legend={t('each')}
+              options={EACH.map((each) => ({ value: String(each), label: each }))}
+              value={String(config.special.each)}
+              onChange={(each) => {
+                have(config.special?.kinds ?? [], Number(each));
+              }}
+            />
+          )}
+        </>
       )}
       <Choice
         name="match"

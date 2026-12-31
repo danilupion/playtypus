@@ -19,6 +19,7 @@ import {
 } from './config.js';
 import { afterMoving, drawMovement } from './living.js';
 import { MISS_MS, mnemo, MOVE_MS, PEEK_MS, ROUND_MS, SHUFFLE_MS, SPECIAL_MS } from './mnemo.js';
+import { READY_MS, STOP_MS } from './rush.js';
 import { faceOf, type Special, specialOf, specials } from './special.js';
 
 const at = (now = 0): Moment => ({ now, random: openRandom(testSeed(now + 1)) });
@@ -58,6 +59,19 @@ describe('Settings', () => {
     ['two groups of six', { rows: 4, columns: 3, group: 6 }, 'tooFewGroups'],
     ['30 pairs of clocks', { rows: 10, columns: 6, deck: 'clocks' }, 'deckTooSmall'],
     ['20 threes of clocks', { rows: 10, columns: 6, group: 3, deck: 'clocks' }, null],
+    ['real time', { realTime: true }, null],
+    ['real time in mixed groups', { realTime: true, group: 'mixed' }, null],
+    ['real time with a clock for turns', { realTime: true, turnSeconds: 10 }, 'notInRealTime'],
+    [
+      'real time on a living board',
+      { realTime: true, living: { how: 'swap', every: 1 } },
+      'notInRealTime',
+    ],
+    [
+      'real time with special cards',
+      { realTime: true, special: { kinds: ['bomb'], each: 1 } },
+      'notInRealTime',
+    ],
     ['mixed groups on 25 cards', { rows: 5, columns: 5, group: 'mixed' }, null],
     ['every special card, twice', { special: { kinds: [...specials], each: 2 } }, null],
     [
@@ -489,6 +503,119 @@ describe('Special cards', () => {
     }
     const skipped = play(laid('foKfobddccgb'), 'a', 2);
     expect(mnemo.leave(skipped, 'b', at()).state.missing).toEqual([]);
+  });
+});
+
+describe('Real time', () => {
+  /** Everybody's playing already. */
+  const all = (faces: string, config: Partial<MnemoConfig> = {}): MnemoState => ({
+    ...board(faces, { ...config, realTime: true }),
+    phase: { kind: 'rush', tries: [] },
+  });
+  const refusal = (state: MnemoState, seat: string, card: number, now = 0): string | null => {
+    const told = mnemo.play(state, seat, { kind: 'turnOver', card }, at(now));
+    return isRefusal(told) ? told.refused : null;
+  };
+  const upIn = (state: MnemoState): number[] =>
+    mnemo
+      .view(state, { seats: [] })
+      .cards.flatMap(({ face }, index) => (face === null ? [] : [index]));
+
+  it('begins for everyone at once, after a moment to be ready', () => {
+    const { state, events } = mnemo.setup({ ...classic, realTime: true }, ['a', 'b'], at());
+    expect(events).toEqual([{ kind: 'dealt', round: 1 }]);
+    expect(mnemo.free(state)).toEqual([]);
+    expect(mnemo.deadline(state)).toBe(READY_MS);
+    expect(refusal(state, 'a', 0)).toBe('tooLate');
+    const gone = mnemo.timeout(state, at(READY_MS));
+    expect(gone.events).toEqual([{ kind: 'go' }]);
+    expect(mnemo.free(gone.state)).toEqual(['a', 'b']);
+    // Nobody is waited for, and there's no hurry.
+    expect(mnemo.waiting(gone.state)).toEqual([]);
+    expect(mnemo.deadline(gone.state)).toBeNull();
+  });
+
+  it('needs a device each', () => {
+    expect(mnemoSeating({ ...classic, realTime: true }).oneDeviceEach).toBe(true);
+    expect(mnemoSeating(classic).oneDeviceEach).toBe(false);
+  });
+
+  it('gives a group to whoever turns over its last card, whoever turned over the rest', () => {
+    const one = turnOver(all('AABBCCDDEEFF'), 'a', 0);
+    const { cards, phase } = turnOver(one, 'b', 1);
+    expect(cards.slice(0, 2).map(({ finder }) => finder)).toEqual(['b', 'b']);
+    expect(phase).toEqual({ kind: 'rush', tries: [] });
+  });
+
+  it('gives it even to whoever was at another one, and they go on with theirs', () => {
+    const state = turnOver(turnOver(all('AABBCCDDEEFF'), 'a', 0), 'b', 2);
+    const { cards, phase } = turnOver(state, 'b', 1);
+    expect(cards.slice(0, 2).map(({ finder }) => finder)).toEqual(['b', 'b']);
+    expect(phase).toEqual({ kind: 'rush', tries: [{ seat: 'b', open: [2], until: null }] });
+  });
+
+  it('shows everyone what everyone turns over', () => {
+    const state = turnOver(turnOver(all('AABBCCDDEEFF'), 'a', 0), 'b', 2);
+    expect(upIn(state)).toEqual([0, 2]);
+  });
+
+  it('a miss stops only whoever makes it, for two seconds, and then their cards close', () => {
+    const state = turnOver(turnOver(all('AABBCCDDEEFF'), 'b', 4), 'a', 0, 2);
+    expect(mnemo.free(state)).toEqual(['b', 'c']);
+    expect(refusal(state, 'a', 3)).toBe('tooLate');
+    expect(upIn(state)).toEqual([0, 2, 4]);
+    expect(mnemo.deadline(state)).toBe(STOP_MS);
+    const { state: later, events } = mnemo.timeout(state, at(STOP_MS));
+    expect(events).toEqual([{ kind: 'closed', cards: [0, 2] }]);
+    expect(upIn(later)).toEqual([4]);
+    expect(mnemo.free(later)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('a missed card that’s still face up counts for the others', () => {
+    const state = turnOver(all('AABBCCDDEEFF'), 'a', 0, 2);
+    const taken = turnOver(state, 'b', 1);
+    expect(taken.cards[0]?.finder).toBe('b');
+    // The one who missed is still stopped, with what's left of it.
+    expect(taken.phase).toEqual({
+      kind: 'rush',
+      tries: [{ seat: 'a', open: [2], until: STOP_MS }],
+    });
+    const both = turnOver(taken, 'c', 3);
+    expect(both.phase).toEqual({ kind: 'rush', tries: [{ seat: 'a', open: [], until: STOP_MS }] });
+    expect(mnemo.free(both)).toEqual(['b', 'c']);
+    expect(mnemo.timeout(both, at(STOP_MS)).events).toEqual([]);
+  });
+
+  it('refuses whoever is late, without blame', () => {
+    const state = turnOver(all('AABBCCDDEEFF'), 'a', 0);
+    expect(refusal(state, 'b', 0)).toBe('tooLate');
+    expect(refusal(turnOver(state, 'b', 1), 'a', 1)).toBe('tooLate');
+    expect(refusal(state, 'b', 12)).toBe('tooLate');
+  });
+
+  it('whoever leaves closes what they had open, and the rest go on', () => {
+    const state = turnOver(turnOver(all('AABBCCDDEEFF'), 'a', 0), 'b', 2);
+    const left = mnemo.leave(state, 'a', at());
+    expect(left.events).toEqual([
+      { kind: 'left', seat: 'a' },
+      { kind: 'closed', cards: [0] },
+    ]);
+    expect(upIn(left.state)).toEqual([2]);
+    expect(mnemo.free(left.state)).toEqual(['b', 'c']);
+    expect(mnemo.result(mnemo.leave(left.state, 'b', at()).state)).toEqual([['c'], ['a', 'b']]);
+  });
+
+  it('the last group ends the round, and the next one begins for everyone again', () => {
+    const state = turnOver(
+      all('AAABBBCCCDDD', { group: 3, match: { kind: 'first', wins: 2 } }),
+      'a',
+      ...Array.from({ length: 12 }, (_, card) => card),
+    );
+    expect(state.phase).toEqual({ kind: 'roundOver', until: ROUND_MS });
+    expect(state.points['a']).toBe(8);
+    const next = mnemo.timeout(state, at(ROUND_MS));
+    expect(next.events).toEqual([{ kind: 'dealt', round: 2 }]);
+    expect(next.state.phase).toEqual({ kind: 'ready', until: ROUND_MS + READY_MS });
   });
 });
 

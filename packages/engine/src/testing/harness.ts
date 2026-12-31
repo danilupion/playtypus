@@ -217,6 +217,7 @@ export const playThrough = (
     const before = advance.match;
     const { state } = before;
     const waiting = game.waiting(state);
+    const movers = [...waiting, ...game.free(state)];
     const deadline = game.deadline(state);
     if (deadline !== null && deadline < now) {
       fail(`${game.id}: a deadline in the past`);
@@ -228,8 +229,8 @@ export const playThrough = (
       action = { kind: 'leave', seat: chance.pick(seats) };
     } else if (waiting.length > 0 && mishap <= 4) {
       action = { kind: 'skip', seat: chance.pick(waiting) };
-    } else if (waiting.length > 0 && (deadline === null || mishap > 8)) {
-      const seat = chance.pick(waiting);
+    } else if (movers.length > 0 && (deadline === null || mishap > 8)) {
+      const seat = chance.pick(movers);
       action = { kind: 'move', seat, move: trial.move(state, seat, chance) };
     } else if (deadline === null) {
       return fail(`${game.id} is stuck: it waits for nobody and for no time`);
@@ -243,8 +244,8 @@ export const playThrough = (
         ? deadline
         : Math.min(now + idle, deadline ?? Infinity);
 
-    // Somebody who isn't being waited for has nothing to say.
-    const other = seats.find((seat) => !waiting.includes(seat));
+    // Somebody who isn't being waited for, nor free to play, has nothing to say.
+    const other = seats.find((seat) => !movers.includes(seat));
     if (action.kind === 'move' && other !== undefined) {
       if (!isRefusal(playMove(game, before, other, action.move, now))) {
         fail(`${game.id} let ${other} play out of turn`);
@@ -255,7 +256,8 @@ export const playThrough = (
   }
 
   checkRanking(game, advance.match, seats);
-  if (game.waiting(advance.match.state).length > 0 || game.deadline(advance.match.state) !== null) {
+  const { state: last } = advance.match;
+  if (game.waiting(last).length > 0 || game.free(last).length > 0 || game.deadline(last) !== null) {
     fail(`${game.id}: it's over and it's still waiting`);
   }
   return { match: advance.match, steps };

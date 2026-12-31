@@ -3,6 +3,7 @@ import type { Movement } from '@playtypus/games/mnemo/living';
 import type { MnemoEvent, MnemoView } from '@playtypus/games/mnemo/mnemo';
 
 import { specialsOf } from '@playtypus/games/mnemo/config';
+import { isStopped } from '@playtypus/games/mnemo/rush';
 import { type Special, specialOf } from '@playtypus/games/mnemo/special';
 import { type DeckId, decks } from '@playtypus/pictures/decks';
 import { useLocale, useTranslations } from 'next-intl';
@@ -20,11 +21,15 @@ const useSummary: GameUi['useSummary'] = () => {
   const t = useTranslations('mnemo.summary');
   return (given) => {
     const config = given as MnemoConfig;
-    const { group, rows, columns, turnSeconds, living, match } = config;
+    const { group, rows, columns, turnSeconds, living, realTime, match } = config;
     const special = specialsOf(config).length;
     return [
       t('groups', { group: String(group), rows, columns }),
-      turnSeconds === null ? t('noClock') : t('clock', { seconds: turnSeconds }),
+      realTime
+        ? t('realTime')
+        : turnSeconds === null
+          ? t('noClock')
+          : t('clock', { seconds: turnSeconds }),
       ...(living ? [t(`living.${living.how}`, { every: living.every })] : []),
       ...(special > 0 ? [t('special', { count: special })] : []),
       ...(match.kind === 'first'
@@ -189,6 +194,31 @@ const useTelling: GameUi['useTelling'] = () => {
               }),
         };
       }
+      case 'ready':
+        return {
+          ...told,
+          headline: t('rush.ready'),
+          hint: t('rush.how'),
+          until: phase.until,
+        };
+      case 'rush': {
+        const me = view.players.find(({ seat, gone }) => !gone && mine.includes(seat))?.seat;
+        if (me === undefined) {
+          return { ...told, headline: t('rush.title'), hint: t('rush.how') };
+        }
+        const opened = phase.tries.find((each) => each.seat === me)?.open ?? [];
+        const size = view.cards[opened[0] ?? -1]?.size ?? 0;
+        const next =
+          size === 2 ? t('hint.pair') : t('hint.more', { open: opened.length, group: size });
+        return isStopped(phase.tries, me)
+          ? { ...told, who: me, headline: t('rush.stopped'), hint: t('rush.wait') }
+          : {
+              ...told,
+              who: me,
+              headline: t('rush.title'),
+              hint: opened.length === 0 ? t('rush.first') : next,
+            };
+      }
       case 'shuffling':
         return { ...told, headline: t('shuffling.title'), hint: t('shuffling.text') };
       case 'moving':
@@ -256,8 +286,13 @@ const useSaid: GameUi['useSaid'] = () => {
           }),
           tune: 'found',
         };
+      case 'go':
+        return { text: t('rush.title'), tune: 'yourTurn' };
       case 'missed':
-        return { text: t('said.missed'), tune: 'missed' };
+        // Where everyone plays at once, each hears of their own.
+        return view.phase.kind === 'rush' && mine.length > 0 && !mine.includes(event.seat)
+          ? {}
+          : { text: t('said.missed'), tune: 'missed' };
       case 'moving':
         return { text: movement(event.move, view.columns), tune: 'moving' };
       case 'special':

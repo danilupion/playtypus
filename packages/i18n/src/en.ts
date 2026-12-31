@@ -186,11 +186,13 @@ export const en = {
       mixed: 'Mixed bag',
       earthquake: 'Earthquake',
       minefield: 'Minefield',
+      frenzy: 'Frenzy',
     },
     summary: {
       groups:
         '{group, select, 2 {Pairs} 3 {Threes} 4 {Fours} 5 {Fives} mixed {Mixed groups} other {Sixes}}, {columns} × {rows} cards',
       noClock: 'no clock',
+      realTime: 'everyone at once',
       clock: '{seconds} s a turn',
       living: {
         swap: '{every, plural, one {two cards swap every turn} other {two cards swap every # turns}}',
@@ -220,6 +222,11 @@ export const en = {
       both: 'One or the other',
       every: 'It moves',
       turns: '{every, plural, one {After every turn} other {Every # turns}}',
+      pace: 'Who plays',
+      inTurns: 'One after another',
+      atOnce: 'Everyone at once',
+      atOnceIs:
+        'Whoever turns over the last card of a group gets it all, and a miss stops you for two seconds.',
       special: 'Special cards, hidden among the others',
       specialToo: 'And {count, plural, one {# special card} other {# special cards}}.',
       each: 'Of each, at least',
@@ -233,6 +240,7 @@ export const en = {
       tooManyCards: 'That’s too many cards: 60 at most.',
       cardsLeftOver:
         'The cards can’t be shared out in groups of that size: some would be left over.',
+      notInRealTime: 'That only works when you play one after another.',
       tooManySpecial: 'That’s too many special cards: half of them at most.',
       tooFewGroups: 'There must be at least 4 groups to find.',
       deckTooSmall: 'There aren’t enough different pictures for that many cards.',
@@ -244,6 +252,7 @@ export const en = {
       upOf: '{place}, {picture}, one of {size}',
       found: '{place}, {picture}, found by {name}',
       used: '{place}, {picture}, used up',
+      openBy: '{card}, turned over by {name}',
     },
     turn: {
       mine: 'Your turn, {name}',
@@ -314,6 +323,14 @@ export const en = {
     shuffling: {
       title: 'All change!',
       text: 'Forget where they were: the cards change places',
+    },
+    rush: {
+      ready: 'Ready?',
+      how: 'No turns! The last card of a group takes it all',
+      title: 'Everyone at once!',
+      first: 'Turn over any card',
+      stopped: 'Not this time!',
+      wait: 'Wait two seconds',
     },
     misses: 'misses a turn',
     moving: {

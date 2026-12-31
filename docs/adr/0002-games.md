@@ -28,6 +28,7 @@ interface Game<Config, State, Move, View, Event> {
   setup(config: Config, seats: readonly SeatId[], at: Moment): Step<State, Event>;
   play(state: State, seat: SeatId, move: Move, at: Moment): Step<State, Event> | Refusal;
   waiting(state: State): readonly SeatId[]; // who it can't go on without
+  free(state: State): readonly SeatId[]; // who else can play now: where there are no turns, everyone
   deadline(state: State): number | null; // when the game wants to be woken
   timeout(state: State, at: Moment): Step<State, Event>;
   skip(state: State, seat: SeatId, at: Moment): Step<State, Event>; // go on without them, this time

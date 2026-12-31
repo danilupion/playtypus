@@ -61,6 +61,8 @@ export interface Game<Config, State, Move, View, Event> {
 
   /** Who the game can't go on without. */
   waiting(state: State): readonly SeatId[];
+  /** Who else can play now, though it goes on without them: where there are no turns, everyone. */
+  free(state: State): readonly SeatId[];
   /** When the game wants to be woken, on the match's clock. */
   deadline(state: State): number | null;
   /** That moment has come. */

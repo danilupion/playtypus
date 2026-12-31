@@ -196,7 +196,8 @@ const Inside = ({ live, seen, tv }: { live: Live; seen: Seen; tv: boolean }) => 
   const tryTo = useCallback(
     async (what: Request): Promise<string | null> => {
       const refused = await live.do(what);
-      if (refused === null) {
+      // Somebody else was faster: the board already says so, and nobody did anything wrong.
+      if (refused === null || refused === 'tooLate') {
         return null;
       }
       const key = `refusals.${refused}` as 'refusals.busy';

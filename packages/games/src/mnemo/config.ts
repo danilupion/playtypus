@@ -47,6 +47,8 @@ const shape = z.strictObject({
       each: between(limits.each),
     }),
   ),
+  /** No turns: everyone at once. Without it, one after another. */
+  realTime: z.exactOptional(z.literal(true)),
   match: z.discriminatedUnion('kind', [
     /** So many rounds: whoever wins most of them, or whoever has most points in all. */
     z.strictObject({
@@ -66,6 +68,7 @@ export type MnemoReason =
   | 'cardsLeftOver'
   | 'tooFewGroups'
   | 'tooManySpecial'
+  | 'notInRealTime'
   | 'deckTooSmall';
 
 export const cardsOf = ({ rows, columns }: Pick<MnemoConfig, 'rows' | 'columns'>): number =>
@@ -128,6 +131,11 @@ export const groupsOf = (config: Dealt): number => sizesOf(config).length;
 /** Why these settings can't be played, or wouldn't be worth it, and the setting to blame. */
 const problem = (config: MnemoConfig): { reason: MnemoReason; at: keyof MnemoConfig } | null => {
   const cards = cardsOf(config);
+  // They're about turns: a clock for each, what moves between them, whose is next.
+  const turnsOnly = (['living', 'special', 'turnSeconds'] as const).find((key) => config[key]);
+  if (config.realTime && turnsOnly) {
+    return { reason: 'notInRealTime', at: turnsOnly };
+  }
   if (cards < limits.cards.min) {
     return { reason: 'tooFewCards', at: 'rows' };
   }
@@ -178,11 +186,12 @@ export const mnemoPresets: readonly { readonly id: string; readonly config: Mnem
     id: 'minefield',
     config: { ...classic, columns: 6, special: { kinds: [...specials], each: 1 } },
   },
+  { id: 'frenzy', config: { ...classic, columns: 6, realTime: true } },
 ];
 
 /** Nobody should be left without a group to find. */
 export const mnemoSeating = (config: MnemoConfig): Seating => ({
   min: limits.players.min,
   max: Math.min(limits.players.max, groupsOf(config)),
-  oneDeviceEach: false,
+  oneDeviceEach: config.realTime === true,
 });

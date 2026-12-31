@@ -95,6 +95,17 @@ class Evening {
     return this.view().match?.waiting[0];
   }
 
+  /** Everybody who can play now: whoever is waited for, or all of them where there are no turns. */
+  get movers(): readonly string[] {
+    const { playing } = this.room;
+    return playing && !playing.result
+      ? [
+          ...(this.view().match?.waiting ?? []),
+          ...(gameById(playing.match.game)?.free(playing.match.state) ?? []),
+        ]
+      : [];
+  }
+
   deviceOf(seat = this.turn): string {
     return this.room.seats.find(({ id }) => id === seat)?.device ?? '';
   }
@@ -423,6 +434,21 @@ describe('When someone goes (ADR-0003, line by line)', () => {
     expect((evening.board as { out: unknown }).out).toEqual([['s3']]);
   });
 
+  it('everyone at once: nobody is waited for, and whoever returns goes on', () => {
+    const evening = three()
+      .play('frenzy')
+      .wait(5 * SECOND);
+    evening.drop('bruno-phone');
+    evening.wait(10 * MINUTE);
+    expect(evening.view().match).toMatchObject({ waiting: [], skips: [], running: true });
+    const [ana, bruno] = evening.room.seats;
+    const turnOver = (device: string, seat = '', card = 0): string | null =>
+      evening.ask(device, { kind: 'move', seat, move: { kind: 'turnOver', card } });
+    expect(turnOver('ana-phone', ana?.id, 0)).toBeNull();
+    evening.arrive('bruno-phone');
+    expect(turnOver('bruno-phone', bruno?.id, 1)).toBeNull();
+  });
+
   it('they leave, or are removed: the game goes on, or ends if too few are left', () => {
     const evening = three().play('classic');
     evening.quit('bruno-phone');
@@ -614,6 +640,30 @@ describe('A restart', () => {
     expect(evening.view().match).toMatchObject({ running: true, clock: 0 });
   });
 
+  it('everyone at once: begins again for all of them, ten seconds later if somebody isn’t back', () => {
+    const move = { kind: 'turnOver', card: 0 };
+    const restarted = (): [Evening, string] => {
+      const evening = three()
+        .play('frenzy')
+        .wait(5 * SECOND);
+      evening.restart(2 * SECOND).arrive('ana-phone');
+      return [evening, evening.room.seats[0]?.id ?? ''];
+    };
+    const [evening, seat] = restarted();
+    expect(evening.view().match?.running).toBe(false);
+    // Nobody has the board to themselves.
+    expect(evening.ask('ana-phone', { kind: 'move', seat, move })).toBe('tooLate');
+    evening.arrive('bruno-phone');
+    expect(evening.view().match?.running).toBe(false);
+    evening.arrive('carla-phone');
+    expect(evening.view().match?.running).toBe(true);
+    expect(evening.ask('ana-phone', { kind: 'move', seat, move })).toBeNull();
+
+    const [other] = restarted();
+    expect(other.wait(9 * SECOND).view().match?.running).toBe(false);
+    expect(other.wait(SECOND).view().match?.running).toBe(true);
+  });
+
   it('takes nobody for away, nor the host for gone, because of the time it took', () => {
     const evening = three().play('classic');
     evening.drop('carla-phone');
@@ -780,7 +830,7 @@ it(
           { kind: 'remove', seat },
           { kind: 'theme', theme: random.pick(themes) },
         ];
-        const { waiting = [] } = evening.view().match ?? {};
+        const { movers } = evening;
         const what = random.int(1, 20);
         let refused: string | null = null;
         if (what <= 3) {
@@ -791,12 +841,12 @@ it(
           evening.quit(device);
         } else if (what === 6) {
           evening.restart(random.pick([0, 3 * SECOND, 2 * MINUTE]));
-        } else if (what <= 12 && waiting.length > 0) {
+        } else if (what <= 12 && movers.length > 0) {
           const move =
             evening.view().match?.game === 'mnemo'
               ? { kind: 'turnOver', card: random.int(0, 59) }
               : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
-          const next = random.pick(waiting);
+          const next = random.pick(movers);
           refused = evening.ask(evening.deviceOf(next), { kind: 'move', seat: next, move });
         } else {
           const command = random.pick(commands);
@@ -823,7 +873,7 @@ it(
         // Somebody who's there can always play on: nobody waits for ever.
         const { match } = evening.view();
         if (match && !match.result && match.running) {
-          const someoneIsHere = match.waiting.some(
+          const someoneIsHere = evening.movers.some(
             (id) => evening.view().seats.find((one) => one.id === id)?.away === false,
           );
           expect(someoneIsHere || wake !== null).toBe(true);
@@ -839,6 +889,7 @@ it(
         'tooSoon',
         'theyAreHere',
         'notThatCard',
+        'tooLate',
         'alreadyPlaying',
       ]),
     );

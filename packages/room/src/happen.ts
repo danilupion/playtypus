@@ -249,7 +249,11 @@ const move = (games: Games, room: Room, mine: Seat, what: unknown, now: number):
   if (!isPlaying(room)) {
     return refuse(room, 'notPlaying');
   }
-  const { match } = room.playing;
+  const { match, clock } = room.playing;
+  if (clock.since === null && gameOf(games, match.game).free(match.state).includes(mine.id)) {
+    // It begins again for everyone at once.
+    return refuse(room, 'tooLate');
+  }
   const advance = playMove(
     gameOf(games, match.game),
     match,

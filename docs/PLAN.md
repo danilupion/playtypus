@@ -144,6 +144,11 @@ In this order, each one released by itself:
   cards stay covered until a finger, or a key, is held down on one of them, for three seconds at most. Matches being
   played go on, and pages from before are told to reload.
 - To try it: in a room, Change, Minefield. For a lot of them: Quick, More options, choose some, and 3 of each.
+- **Real time:** everyone turns cards over at once, on their own phone. A game can now say who's free to play as well as
+  who it waits for, so nobody holds up the rest: whoever loses the connection finds the board as it is when they return.
+  After a restart it begins again for everyone together, or ten seconds later. Whoever is late for a card isn't told
+  off. The board doesn't move from its place while the words above it change.
+- To try it: on two phones, in the same room, Change, Frenzy. For a short one: Quick, More options, Everyone at once.
 
 **Checks:** the harness over every preset and thousands of random settings, since what breaks here is combinations; the
 leak test above all, for peek.
@@ -164,7 +169,7 @@ leak test above all, for peek.
 | Combinations of settings that make a dull or endless game | The harness bounds every match; presets are played by people before they get a name        |
 | iOS closes sockets as soon as the screen locks            | Coming back fast is the design, not the exception; tested on a real iPhone in M4           |
 | A restart takes longer than people wait                   | Timed in M4; what's slow (pulling the image, most likely) is known before anyone complains |
-| Real time over a bad connection feels unfair              | Tried between two homes before it gets a preset                                            |
+| Real time over a bad connection feels unfair              | Its preset, Frenzy, goes away if it isn't fun between two homes                            |
 | Someone opens public rooms to annoy                       | No chat, limits, a host who can remove people, and one switch to close the public lobby    |
 
 ## Cut first, if something has to go

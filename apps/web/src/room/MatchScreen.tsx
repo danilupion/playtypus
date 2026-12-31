@@ -79,11 +79,14 @@ const Delays = ({ match, at }: { match: Match; at: number }) => {
     };
   }, [key]);
 
-  if (match.result !== null || !seat) {
+  if (match.result !== null) {
     return null;
   }
   if (!match.running) {
     return <Notice>{t(view.seats.some((each) => !each.away) ? 'holding' : 'paused')}</Notice>;
+  }
+  if (!seat) {
+    return null;
   }
   const canHurry = view.hosting && !tv;
   if (skip && left !== null) {

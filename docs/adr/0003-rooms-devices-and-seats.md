@@ -45,11 +45,12 @@ A device is **away** when it has had no connection for 5 seconds, so a reload do
 | **Two turns missed in a row**    | Their turns are skipped at once until they return. They return by opening the page       |
 | **Present, but not playing**     | With no clock nobody is forced. After 45 seconds the host can nudge or skip them         |
 | **Secret or simultaneous moves** | The game decides, in `skip`: in Knockout, not throwing loses the throw                   |
+| **Everyone at once** (real time) | Nobody is waited for: the others play on, and whoever returns finds the board as it is   |
 | **They leave, or are removed**   | The seat closes for this match; the game plays on, or ends if too few are left           |
 | **They never come back**         | The seat keeps its score until the match ends, and is free in the lobby after 10 minutes |
 | **Another phone** (no battery)   | They join again with the code and ask for the seat; the host gives it to them            |
 | **Everyone is away**             | The match pauses, its clock included, and goes on when the first one is back             |
-| **The server restarted**         | It waits 10 seconds at most for whoever has to play, and the clock goes on from there    |
+| **The server restarted**         | Whoever has to play, or everyone in real time, has 10 seconds to return; then it goes on |
 
 A shared phone is one device: if it goes, all its players are away.
 
