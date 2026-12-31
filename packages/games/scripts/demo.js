@@ -5,7 +5,7 @@ import { playMove, resultOf, startMatch, timeoutMatch } from '@playtypus/engine/
 import { openRandom, testSeed } from '@playtypus/engine/random';
 import { decks } from '@playtypus/pictures/decks';
 
-import { knockoutTrial, mnemoTrial } from '../dist/testing/trials.js';
+import { knockoutTrial, mnemoTrial, zasTrial } from '../dist/testing/trials.js';
 
 const seed = Number(process.argv[2] ?? Math.floor(Math.random() * 1_000_000));
 const watching = { seats: [] };
@@ -95,6 +95,23 @@ for (const { events, view, result } of play(knockoutTrial, 'spock', [
     console.log(
       `    ${out ? `out: ${out.seats.join(' and ')}${byChance ? ', by chance' : ''}` : 'nobody is out'}`,
     );
+  }
+  if (result) {
+    console.log(`\n  ${podium(result)}`);
+  }
+}
+
+console.log('\nZAS, for the little ones: four pictures on each card, ten to win\n');
+for (const { events, view, result } of play(zasTrial, 'little', ['Ana', 'Bruno', 'Carla'])) {
+  for (const event of events) {
+    if (event.kind === 'dealt') {
+      const pictures = view.middle.map(({ picture }) => nameOf.get(picture));
+      console.log(`  ${event.turn}. In the middle: ${pictures.join(', ')}`);
+    } else {
+      const said = { won: 'finds it', missed: 'taps' }[event.kind];
+      const wrong = event.kind === 'missed' ? ', which isn’t there' : '';
+      console.log(`     ${event.seat} ${said}: ${nameOf.get(event.picture)}${wrong}`);
+    }
   }
   if (result) {
     console.log(`\n  ${podium(result)}`);

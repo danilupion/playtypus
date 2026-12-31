@@ -27,7 +27,8 @@ seats and reconnection.
 
 - `packages/engine`: what a game is (`game.ts`), a match of one (`match.ts`), chance that can be saved (`random.ts`),
   and the harness
-- `packages/games`: `mnemo/`, `knockout/`, the list of them (`games.ts`) and how to try each (`testing/trials.ts`)
+- `packages/games`: `mnemo/`, `knockout/`, `zas/`, the list of them (`games.ts`) and how to try each
+  (`testing/trials.ts`)
 - `packages/room`: `room.ts` (what a room is, and its times), `happen.ts` (what can happen to it), `playing.ts` (its
   match, and time going by), `view.ts` (what each device gets)
 - `packages/pictures`: the decks, the reactions and hands, their credits, and a sprite of each made in the build

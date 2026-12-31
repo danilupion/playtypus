@@ -159,7 +159,12 @@ export const CardBack = () => (
   />
 );
 
-export const CardFront: Look['CardFront'] = ({ owner, settled = false, children }) => (
+export const CardFront: Look['CardFront'] = ({
+  owner,
+  settled = false,
+  full = false,
+  children,
+}) => (
   <span
     data-avatar={owner?.avatar}
     className={cx(
@@ -178,16 +183,19 @@ export const CardFront: Look['CardFront'] = ({ owner, settled = false, children 
   >
     {owner && (
       <span
-        className={css({
-          position: 'absolute',
-          inset: '0',
-          m: 'auto',
-          maxW: '86%',
-          maxH: '86%',
-          aspectRatio: '1',
-          borderRadius: 'full',
-          bg: 'page',
-        })}
+        className={cx(
+          css({ position: 'absolute', bg: 'page' }),
+          full
+            ? css({ inset: '14px', borderRadius: 'card' })
+            : css({
+                inset: '0',
+                m: 'auto',
+                maxW: '86%',
+                maxH: '86%',
+                aspectRatio: '1',
+                borderRadius: 'full',
+              }),
+        )}
       />
     )}
     <span

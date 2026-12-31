@@ -13,7 +13,7 @@ theirs.
 
 | Word   | Meaning                                                                                                |
 | ------ | ------------------------------------------------------------------------------------------------------ |
-| Game   | A plug-in: Mnemo, Knockout                                                                             |
+| Game   | A plug-in: Mnemo, Knockout, Zas                                                                        |
 | Room   | Where people meet. It has a code, a host, seats, and a game with its settings. It outlives its matches |
 | Match  | What a room plays in one go, ending in a winner: one or more rounds                                    |
 | Round  | One board dealt and cleared, in Mnemo; one throw by everyone left, in Knockout                         |
@@ -35,7 +35,8 @@ theirs.
    in a second or two. A deploy doesn't end a game either.
 6. **English and Spanish.** The browser's language by default, with a switch.
 7. **Rooms with a theme,** chosen by the host: the sticker album or the pool.
-8. **Two games at first:** Mnemo, and a tiny one that isn't memory-shaped, Knockout.
+8. **Two games at first:** Mnemo, and a tiny one that isn't memory-shaped, Knockout. Then more, one by one: Zas is the
+   third.
 
 ## When someone doesn't come back
 
@@ -122,6 +123,25 @@ Either way, after five draws in a row chance decides.
 Moves are secret and simultaneous, players drop out, and several duels run at once: nothing Mnemo does. Secret moves
 also rule out passing one phone around.
 
+## Zas
+
+A race of eyes for 2 to 8 players, each on their own device. Everyone has a card with some pictures, and there's another
+in the middle for all. Between any two cards there's one picture that's the same, and only one.
+
+- **Whoever taps it first, on their own card, wins the one in the middle,** which becomes their new card. Everyone sees
+  who it was and with which picture, and a second and a half later there's another. When there are no more to win,
+  whoever has most wins, and a tie is shared.
+- **A wrong one stops you for two seconds,** and nobody else. A tap that arrives after somebody else's isn't a wrong one.
+- **Nobody is waited for.** Whoever loses the connection finds the card that's there when they return.
+- **The host chooses** how many pictures there are on each card (4, 5, 6 or 8), which (animals, food, fantasy, or a bit
+  of everything), whether they're all the same size or big, small and leaning, and how many cards there are to win. With
+  8 on each there must be 57 different ones, so it's a bit of everything. The clocks aren't for this: turned round, one
+  is as good as another.
+- **Presets:** Classic (6 pictures, 20 cards); Little ones (4 pictures, all the same size, 10 cards); Eagle eyes (8).
+- The next card is never the one that whoever has just won could find with the same picture again.
+- The idea is a very old one in geometry, and there are well-known card games with it. Neither their names nor their
+  looks are used.
+
 ## The look
 
 - **The sticker album** is the look of the site and the default theme of a room: pink dots, white pages, stickers with a
@@ -153,9 +173,9 @@ also rule out passing one phone around.
 
 ## Not now
 
-Accounts, players' statistics, chat, a native app, more than two games, more than one server.
+Accounts, players' statistics, chat, a native app, more than one server.
 
 ## Maybe later
 
 Special cards that are earned and kept; mixed groups without dots, as a gamble; a living board that only says how many
-cards moved; more themes.
+cards moved; more themes; talking to each other in a room, for whoever is allowed to.

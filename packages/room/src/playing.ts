@@ -170,9 +170,9 @@ export const resume = (games: Games, room: Room, device: string, now: number): R
   }
   const isHere = (id: string): boolean =>
     room.devices[seatById(room, id)?.device ?? '']?.lostAt === null;
-  // Where there are no turns, whoever came back first would have the board to themselves.
-  const { match } = room.playing;
-  const wanted = [...waiting(games, room.playing), ...gameOf(games, match.game).free(match.state)];
+  // If it's nobody's turn in particular, whoever came back first would have the board to themselves.
+  const awaited = waiting(games, room.playing);
+  const wanted = awaited.length > 0 ? awaited : players(room).map(({ id }) => id);
   return hold && !wanted.every(isHere)
     ? {
         ...forgiven,

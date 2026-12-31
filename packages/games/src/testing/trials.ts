@@ -13,6 +13,8 @@ import type {
 } from '../knockout/knockout.js';
 import type { MnemoConfig } from '../mnemo/config.js';
 import type { MnemoEvent, MnemoMove, MnemoState, MnemoView } from '../mnemo/mnemo.js';
+import type { ZasConfig } from '../zas/config.js';
+import type { ZasEvent, ZasMove, ZasState, ZasView } from '../zas/zas.js';
 
 import { knockout } from '../knockout/knockout.js';
 import { hands } from '../knockout/knockout.js';
@@ -21,6 +23,8 @@ import { movements } from '../mnemo/living.js';
 import { mnemo } from '../mnemo/mnemo.js';
 import { openIn } from '../mnemo/rush.js';
 import { specialOf, specials } from '../mnemo/special.js';
+import { sizes, zasConfig, zasDecks, limits as zasLimits } from '../zas/config.js';
+import { zas } from '../zas/zas.js';
 
 /** Whether this viewer sees what's in a place; without one, whether everybody does. */
 const shows = ({ cards, phase }: MnemoState, index: number, viewer?: Viewer): boolean =>
@@ -165,4 +169,36 @@ export const knockoutTrial: Trial<
     after.phase.kind === 'throw' ? { ...move, hand: random.pick(handsIn(after)) } : move,
 };
 
-export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial];
+export const zasTrial: Trial<ZasConfig, ZasState, ZasMove, ZasView, ZasEvent> = {
+  game: zas,
+
+  config(random) {
+    for (;;) {
+      const config = zasConfig.safeParse({
+        pictures: random.pick(sizes),
+        deck: random.pick(zasDecks),
+        look: random.pick(['neat', 'messy']),
+        cards: random.int(zasLimits.cards.min, zasLimits.cards.max),
+      });
+      if (config.success) {
+        return config.data;
+      }
+    }
+  },
+
+  /** Two times in three, the one that's on both. */
+  move({ hands, middle, turn }, seat, random) {
+    const mine = hands[seat]?.stickers.map(({ picture }) => picture) ?? [];
+    const both = mine.filter((picture) =>
+      middle?.stickers.some((each) => each.picture === picture),
+    );
+    return { kind: 'tap', picture: random.pick(random.int(1, 3) > 1 ? both : mine), turn };
+  },
+
+  bound: ({ cards }) => cards * 60,
+
+  // It has no secrets: the next card is drawn when it's its turn, and the others' own are on the table.
+  redeal: (before) => before,
+};
+
+export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial, zasTrial];

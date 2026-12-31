@@ -27,10 +27,14 @@ export interface Look {
   readonly CardBack: ComponentType;
   /**
    * A card face up: just open, or found by somebody, which shows without colour too. `settled`, if it already was
-   * theirs when it was put there.
+   * theirs when it was put there. `full`, if there are pictures all over it and not one in the middle.
    */
   readonly CardFront: ComponentType<
-    PropsWithChildren<{ owner: { avatar: number; name: string } | null; settled?: boolean }>
+    PropsWithChildren<{
+      owner: { avatar: number; name: string } | null;
+      settled?: boolean;
+      full?: boolean;
+    }>
   >;
   readonly Platypus: ComponentType<{ className?: string }>;
   /** Classes. */

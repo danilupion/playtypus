@@ -28,6 +28,24 @@ const tunes = {
       [200, 0.47, 0.22],
     ],
   },
+  // The same two, at once: nothing has to turn over first.
+  got: {
+    wave: 'triangle',
+    volume: 0.2,
+    notes: [
+      [660, 0, 0.07],
+      [990, 0.06, 0.07],
+      [1320, 0.12, 0.2],
+    ],
+  },
+  wrong: {
+    wave: 'sine',
+    volume: 0.2,
+    notes: [
+      [260, 0, 0.12],
+      [200, 0.1, 0.22],
+    ],
+  },
   moving: {
     wave: 'sine',
     volume: 0.12,

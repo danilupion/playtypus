@@ -50,7 +50,7 @@ A device is **away** when it has had no connection for 5 seconds, so a reload do
 | **They never come back**         | The seat keeps its score until the match ends, and is free in the lobby after 10 minutes |
 | **Another phone** (no battery)   | They join again with the code and ask for the seat; the host gives it to them            |
 | **Everyone is away**             | The match pauses, its clock included, and goes on when the first one is back             |
-| **The server restarted**         | Whoever has to play, or everyone in real time, has 10 seconds to return; then it goes on |
+| **The server restarted**         | Whoever has to play, or everyone if it's no one's turn, has 10 seconds; then it goes on  |
 
 A shared phone is one device: if it goes, all its players are away.
 

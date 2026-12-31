@@ -162,6 +162,20 @@ leak test above all, for peek.
 
 **Checks:** a TV and three phones end to end; the TV reloads, or sleeps and wakes; text readable from three metres.
 
+## More games
+
+Not a milestone: one by one, each drawn first for us to look at, and then built and released by itself.
+
+- **Zas** (which picture is on both cards?): ready. It's the first where everyone plays at once and there's nothing to
+  hide: the next card is drawn when its time comes, so nobody can be told before. A tap says which card it's for, so one
+  that arrives late never counts as a mistake. The cards come from a rule and not from a list, and a test looks at every
+  pair of them. Matches being played go on, and pages from before are told to reload.
+- To try it: on two phones, in the same room, Change, Zas. With small children, Little ones.
+- **Incognito** (who hasn't seen the secret?): drawn, not built.
+
+**Checks:** the harness, as for any game; end to end, a race with a wrong tap, three to the end while one of them loses
+the connection, and somebody who only watches.
+
 ## Risks
 
 | Risk                                                      | What we do                                                                                 |

@@ -29,7 +29,7 @@ The first version of this game was Express, Socket.IO and Create React App.
 | Package                        | What it holds                                                                       | May import             |
 | ------------------------------ | ----------------------------------------------------------------------------------- | ---------------------- |
 | `packages/engine`              | What a game is ([ADR-0002](0002-games.md)), the random generator, the test harness  | nothing                |
-| `packages/games`               | `mnemo/`, `knockout/` and the list of games                                         | `engine`, `pictures`   |
+| `packages/games`               | `mnemo/`, `knockout/`, `zas/` and the list of games                                 | `engine`, `pictures`   |
 | `packages/room`                | The rules of a room, as pure code too ([ADR-0003](0003-rooms-devices-and-seats.md)) | `engine`               |
 | `packages/protocol`            | The messages, as zod schemas ([ADR-0004](0004-live-connection.md))                  | `room`                 |
 | `packages/pictures`            | The decks, their sprites and their credits ([ADR-0006](0006-pictures.md))           | nothing                |

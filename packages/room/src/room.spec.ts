@@ -1,3 +1,5 @@
+import type { ZasView } from '@playtypus/games/zas/zas';
+
 import { openRandom, testSeed } from '@playtypus/engine/random';
 import { gameById } from '@playtypus/games/games';
 import { describe, expect, it } from 'vitest';
@@ -664,6 +666,27 @@ describe('A restart', () => {
     expect(other.wait(SECOND).view().match?.running).toBe(true);
   });
 
+  it('waits for all of them between one card and the next too, when nobody can play', () => {
+    const evening = three()
+      .play('classic', 'zas')
+      .wait(5 * SECOND);
+    const seat = evening.room.seats[0]?.id ?? '';
+    const { hands, middle, turn } = evening.board as ZasView;
+    const picture = hands[seat]?.find((each) =>
+      middle?.some((other) => other.picture === each.picture),
+    )?.picture;
+    const tap = { kind: 'move', seat, move: { kind: 'tap', picture, turn } } as const;
+    expect(evening.ask('ana-phone', tap)).toBeNull();
+    evening.restart(2 * SECOND).arrive('ana-phone');
+    evening.wait(5 * SECOND);
+    expect(evening.view().match?.running).toBe(false);
+    expect((evening.board as ZasView).turn).toBe(1);
+    evening.arrive('bruno-phone');
+    evening.arrive('carla-phone');
+    evening.wait(2 * SECOND);
+    expect((evening.board as ZasView).turn).toBe(2);
+  });
+
   it('takes nobody for away, nor the host for gone, because of the time it took', () => {
     const evening = three().play('classic');
     evening.drop('carla-phone');
@@ -801,14 +824,14 @@ it(
   () => {
     const devices = ['phone-1', 'phone-2', 'phone-3', 'phone-4', 'phone-5'];
     const seen = new Set<string>();
-    for (let seed = 0; seed < 150; seed += 1) {
+    for (let seed = 0; seed < 240; seed += 1) {
       const random = openRandom(testSeed(seed));
       const evening = new Evening('phone-1');
       for (let step = 0; step < 200; step += 1) {
         const device = random.pick(devices);
         const seats = evening.room.seats;
         const seat = random.pick(['none', ...seats.map(({ id }) => id)]);
-        const game = random.pick(['mnemo', 'knockout']);
+        const game = random.pick(['mnemo', 'knockout', 'zas']);
         const name = `guest-${random.int(1, 9)}`;
         const commands: readonly Command[] = [
           {
@@ -842,11 +865,19 @@ it(
         } else if (what === 6) {
           evening.restart(random.pick([0, 3 * SECOND, 2 * MINUTE]));
         } else if (what <= 12 && movers.length > 0) {
-          const move =
-            evening.view().match?.game === 'mnemo'
-              ? { kind: 'turnOver', card: random.int(0, 59) }
-              : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
           const next = random.pick(movers);
+          const { match } = evening.view(evening.deviceOf(next));
+          const inZas = ({ hands, turn }: ZasView): object => ({
+            kind: 'tap',
+            picture: random.pick(hands[next] ?? []).picture,
+            turn,
+          });
+          const move =
+            match?.game === 'mnemo'
+              ? { kind: 'turnOver', card: random.int(0, 59) }
+              : match?.game === 'zas'
+                ? inZas(match.view as ZasView)
+                : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
           refused = evening.ask(evening.deviceOf(next), { kind: 'move', seat: next, move });
         } else {
           const command = random.pick(commands);

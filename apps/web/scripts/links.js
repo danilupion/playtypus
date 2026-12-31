@@ -1,6 +1,7 @@
 // What a chat or a social network shows of a link to here, 1200 × 630: one picture for the site, which has nothing of any
 // game so that it never gets old, and one for each game, for the links to a room where it's being played.
 // They have no words but a name, so they do in any language, and the platypus is in the middle for whoever cuts a square.
+import { picturesOn } from '@playtypus/games/zas/config';
 import { decks } from '@playtypus/pictures/decks';
 import { signs } from '@playtypus/pictures/signs';
 import { openSync } from 'fontkit';
@@ -75,6 +76,23 @@ const down = card(
     `<g transform="translate(-64 -47) scale(.64)">${mug({ fur: 'none' })}</g>`,
 );
 
+/** One of Zas's, with four pictures. Between any two there's one that's the same: these are its own cards. */
+const four = async (id) => {
+  const names = ['fox', 'octopus', 'koala', 'crab', 'penguin', 'frog', 'whale', 'lion', 'parrot'];
+  const all = [...names, 'panda', 'turtle', 'honeybee', 'flamingo'];
+  const pictures = await Promise.all(picturesOn(4, id).map((each) => animal(all[each])));
+  const at = ['-64 -82) rotate(-12 32 32', '4 -70) rotate(14 28 28', '-60 14) rotate(9 28 28'];
+  const spots = [...at, '4 8) rotate(-10 32 32'];
+  return card(
+    pictures
+      .map(
+        (each, index) =>
+          `<g transform="translate(${spots[index]}) scale(${index % 3 === 0 ? 2 : 1.75})">${each}</g>`,
+      )
+      .join(''),
+  );
+};
+
 /** A player's sticker, 190 × 190 around its centre. The number is its avatar's. */
 const player = (avatar, colour) => {
   const { path, face } = shapes[avatar - 1];
@@ -94,6 +112,11 @@ const phone =
   `<rect x="24" y="140" width="50" height="86" rx="11" fill="${INK}"/><rect x="29" y="147" width="40" height="70" ` +
   `rx="5" fill="#ffd21f"/><circle cx="49" cy="221.500" r="2" fill="#fff"/>` +
   `<path d="M49 170c5-9 17-5 15 5-1 8-10 13-15 18-5-5-14-10-15-18-2-10 10-14 15-5Z" fill="#ff3d7f"/>`;
+/** Or a magnifying glass. */
+const lens =
+  `<path d="M52 160l3 26" stroke="${INK}" stroke-width="11" stroke-linecap="round"/><circle cx="58" cy="208" r="25" ` +
+  `fill="#d9f2ff" stroke="${INK}" stroke-width="7"/><path d="M45 202q5-11 16-12" stroke="#fff" stroke-width="6" ` +
+  `stroke-linecap="round" fill="none"/>`;
 /** Or a card with a picture. */
 const cardWith = (picture) =>
   `<rect x="24" y="150" width="50" height="66" rx="9" fill="#fff" stroke="${INK}" stroke-width="4"/>` +
@@ -141,6 +164,12 @@ const games = {
       up(await sign('scissors'), '#ff9bdc'),
       up(await sign('spock'), '#c5b0ff'),
     ],
+  }),
+  zas: async () => ({
+    name: 'Zas',
+    colours: ['#c9f23a', '#d8f76b'],
+    held: lens,
+    sides: await Promise.all([0, 12, 3, 9].map(four)),
   }),
 };
 

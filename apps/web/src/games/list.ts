@@ -4,11 +4,16 @@ import type { GameUi } from './game-ui';
 
 import { knockoutUi } from './knockout/ui';
 import { mnemoUi } from './mnemo/ui';
+import { zasUi } from './zas/ui';
 
 export type GameId = keyof Messages['games'];
 
 /** Every game there are screens for. The server's list is `packages/games`. */
-const screens: Readonly<Record<GameId, GameUi>> = { mnemo: mnemoUi, knockout: knockoutUi };
+const screens: Readonly<Record<GameId, GameUi>> = {
+  mnemo: mnemoUi,
+  knockout: knockoutUi,
+  zas: zasUi,
+};
 
 export const gameIds = Object.keys(screens) as GameId[];
 

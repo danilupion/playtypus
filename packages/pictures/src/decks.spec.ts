@@ -1,7 +1,14 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { creditOf, deckIds, decks } from './decks.js';
+import { creditOf, deckIds, decks, deckWith } from './decks.js';
+
+it('A picture says which deck it is from', () => {
+  const all = Object.values(decks).flatMap(({ pictures }) => pictures.map(({ id }) => id));
+  expect(new Set(all).size).toBe(all.length);
+  expect(deckWith('pizza')?.id).toBe('food');
+  expect(deckWith('nothing')).toBeNull();
+});
 
 describe.each(deckIds)('The deck %s', (id) => {
   const deck = decks[id];

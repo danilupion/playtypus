@@ -171,6 +171,10 @@ export const decks: Readonly<Record<DeckId, Deck>> = {
   },
 };
 
+/** The deck with that picture: no two have one with the same name. */
+export const deckWith = (picture: string): Deck | null =>
+  Object.values(decks).find(({ pictures }) => pictures.some(({ id }) => id === picture)) ?? null;
+
 export const isDeckId = (id: string): id is DeckId => (deckIds as readonly string[]).includes(id);
 
 /** What has to be said about a deck's pictures: whose they are and under which licence. */
