@@ -1,10 +1,11 @@
 import type { DeckId } from '@playtypus/pictures/decks';
 
+import { clues } from '@playtypus/pictures/clues';
 import { decks } from '@playtypus/pictures/decks';
 import { type SignId, signs } from '@playtypus/pictures/signs';
 import { css, cx } from 'styled-system/css';
 
-import { sheetOf, signSheetUrl } from './sheets';
+import { clueSheetUrl, sheetOf, signSheetUrl } from './sheets';
 
 const picture = css({
   display: 'block',
@@ -61,6 +62,15 @@ export const Sign = ({ sign, className }: { sign: SignId; className?: string }) 
     sheet={signSheetUrl}
     place={signs.findIndex((each) => each.id === sign)}
     of={signs.length}
+    className={className}
+  />
+);
+
+export const Clue = ({ clue, className }: { clue: string; className?: string }) => (
+  <Cut
+    sheet={clueSheetUrl}
+    place={clues.findIndex((each) => each.id === clue)}
+    of={clues.length}
     className={className}
   />
 );

@@ -27,6 +27,8 @@ guessable before it's turned over, not even from what the browser downloads. The
   one fails the tests.
 - **Reactions, and the hands of Knockout,** are one more sprite, from Fluent Emoji. No set has a hand for the lizard, so
   it's a lizard.
+- **Incognito's clues** are another, also from Fluent Emoji: 68 things that could go with almost anything. None is in a
+  deck whose pictures can be the secret, since to give that one would be to say it, and a test looks.
 - **The platypuses are our own drawings,** one for each theme ([ADR-0007](0007-themes.md)). No set has one.
 
 ## Options considered

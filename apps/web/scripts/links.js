@@ -2,6 +2,7 @@
 // game so that it never gets old, and one for each game, for the links to a room where it's being played.
 // They have no words but a name, so they do in any language, and the platypus is in the middle for whoever cuts a square.
 import { picturesOn } from '@playtypus/games/zas/config';
+import { clues } from '@playtypus/pictures/clues';
 import { decks } from '@playtypus/pictures/decks';
 import { signs } from '@playtypus/pictures/signs';
 import { openSync } from 'fontkit';
@@ -9,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { shapes } from '../src/themes/album/shapes.ts';
-import { mug, sitter, svg } from './art.js';
+import { disguise, mug, question, sitter, svg } from './art.js';
 
 const INK = '#1a1040';
 
@@ -49,6 +50,11 @@ const sign = async (id) =>
   pictureIn(
     'signs',
     signs.findIndex((each) => each.id === id),
+  );
+const clue = async (id) =>
+  pictureIn(
+    'clues',
+    clues.findIndex((each) => each.id === id),
   );
 const animal = async (id) =>
   pictureIn(
@@ -123,7 +129,7 @@ const cardWith = (picture) =>
   `<g transform="translate(33 167)">${picture}</g>`;
 
 /** Four things at the sides of the platypus, and its name on top. */
-const picture = ({ name, colours: [back, dots], held, sides }) => {
+const picture = ({ name, colours: [back, dots], held, worn = '', sides }) => {
   const at = [
     '152 448) rotate(-13',
     '328 408) rotate(6',
@@ -138,7 +144,7 @@ const picture = ({ name, colours: [back, dots], held, sides }) => {
       `</defs><path d="M0 0h1200v630H0Z" fill="${back}"/><path d="M0 0h1200v630H0Z" fill="url(#dots)"/>` +
       `<path d="M0 630V550a56 56 0 0 1 56-56h1088a56 56 0 0 1 56 56v80Z" fill="#fff"/>${title(name)}` +
       sides.map((side, index) => `<g transform="translate(${at[index]})">${side}</g>`).join('') +
-      `<g transform="translate(415 226) scale(1.5)">${sitter(held && { held })}</g>`,
+      `<g transform="translate(415 226) scale(1.5)">${sitter(held && { held })}${worn}</g>`,
   );
 };
 
@@ -170,6 +176,18 @@ const games = {
     colours: ['#c9f23a', '#d8f76b'],
     held: lens,
     sides: await Promise.all([0, 12, 3, 9].map(four)),
+  }),
+  incognito: async () => ({
+    name: 'Incognito',
+    colours: ['#c5b0ff', '#d3c3ff'],
+    held: question,
+    worn: disguise,
+    sides: [
+      up(await clue('snowflake'), '#6cbcff'),
+      up(await clue('feather'), '#ffd21f'),
+      up(await clue('top-hat'), '#ff9bdc'),
+      down,
+    ],
   }),
 };
 

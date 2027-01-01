@@ -11,7 +11,7 @@ import type { Movement } from './mnemo/living.js';
 
 import { games } from './games.js';
 import { mnemo } from './mnemo/mnemo.js';
-import { knockoutTrial, mnemoTrial, trials } from './testing/trials.js';
+import { incognitoTrial, knockoutTrial, mnemoTrial, trials } from './testing/trials.js';
 
 it('Every game is on trial', () => {
   expect(trials.map((trial) => trial.game)).toEqual(games);
@@ -201,6 +201,65 @@ describe('The harness notices', () => {
       view: (state) => game.view(state, { seats: state.seats }),
     }));
     expect(play(spoilt)).toThrow(/the view tells/);
+  });
+
+  it('who is incognito, in the view of somebody who isn’t', () => {
+    const spoilt = spoil(incognitoTrial, (game) => ({
+      view: (state, viewer) => ({ ...game.view(state, viewer), incognito: state.incognito }),
+    }));
+    expect(play(spoilt)).toThrow(/the view tells/);
+  });
+
+  it('the secret, for whoever is incognito', () => {
+    const spoilt = spoil(incognitoTrial, (game) => ({
+      view: (state, viewer) => ({
+        ...game.view(state, viewer),
+        cards: Object.fromEntries(viewer.seats.map((id) => [id, state.secret])),
+      }),
+    }));
+    expect(play(spoilt)).toThrow(/the view tells/);
+  });
+
+  it('clues to choose from that depend on the secret', () => {
+    const spoilt = spoil(incognitoTrial, (game) => ({
+      presets: game.presets.slice(1),
+      view: (state, viewer) => {
+        const view = game.view(state, viewer);
+        return view.phase.kind === 'clue'
+          ? { ...view, phase: { ...view.phase, offer: [state.secret.slice(0, 1)] } }
+          : view;
+      },
+    }));
+    expect(play(spoilt)).toThrow(/the view tells/);
+  });
+
+  it('votes taken back when the one they were for leaves', () => {
+    const spoilt = spoil(incognitoTrial, (game) => ({
+      leave: (state, seat, at) => {
+        const told = game.leave(state, seat, at);
+        const { phase } = state;
+        const kept =
+          phase.kind === 'vote' && told.state.phase.kind === 'vote'
+            ? Object.entries(phase.votes).filter(([id, vote]) => id !== seat && vote !== seat)
+            : [];
+        return kept.length > 0 && told.state.phase.kind === 'vote'
+          ? {
+              ...told,
+              state: {
+                ...told.state,
+                phase: { ...told.state.phase, votes: Object.fromEntries(kept) },
+              },
+            }
+          : told;
+      },
+    }));
+    const votes = (): void => {
+      for (let seed = 0; seed < 400; seed += 1) {
+        const config = spoilt.game.presets[0]?.config;
+        playThrough(spoilt, config, ['a', 'b', 'c', 'd', 'e'], testSeed(seed));
+      }
+    };
+    expect(votes).toThrow(/view tells/);
   });
 
   it('a match that never ends', () => {

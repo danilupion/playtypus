@@ -34,6 +34,13 @@ ${foot(104, 62, 160, 1.05, web, webLine)}${foot(104, 138, 20, 1.05, web, webLine
 const heartCard =
   '<rect x="24" y="150" width="50" height="66" rx="9" fill="#fff" stroke="#1a1040" stroke-width="4"/><path d="M49 170c5-9 17-5 15 5-1 8-10 13-15 18-5-5-14-10-15-18-2-10 10-14 15-5Z" fill="#ff3d7f"/>';
 
+/** To put on the one that sits: a hat, glasses and a false moustache. */
+export const disguise =
+  '<path d="M66 32C70 2 88-10 104-4c6 3 26 3 32 0 16-6 34 6 38 36Z" fill="#1a1040"/><path d="M69 22h102l3 11H66Z" fill="#ff3d7f"/><path d="M44 38c20-12 132-12 152 0-14 9-138 9-152 0Z" fill="#1a1040"/><g fill="none" stroke="#1a1040" stroke-width="6"><circle cx="96" cy="60" r="21" fill="#ffffff55"/><circle cx="144" cy="60" r="21" fill="#ffffff55"/><path d="M117 58q3-4 6 0M75 56 60 52M165 56l15-4"/></g><path d="M120 104c-10-12-28-9-34 0-5 8-16 9-22 4 4 16 40 22 56 6 16 16 52 10 56-6-6 5-17 4-22-4-6-9-24-12-34 0Z" fill="#1a1040"/>';
+/** And in its hand, a card with a question mark. */
+export const question =
+  '<rect x="24" y="150" width="50" height="66" rx="9" fill="#fff" stroke="#1a1040" stroke-width="4"/><path d="M40 173c0-13 19-13 19-1 0 8-9 8-9 15" fill="none" stroke="#ff3d7f" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="199" r="4" fill="#ff3d7f"/>';
+
 /** Facing us, sitting, with something in its hand. 240 × 260. */
 export const sitter = (c = {}) => {
   const {

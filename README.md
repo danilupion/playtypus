@@ -6,8 +6,9 @@ show its QR code, play.
 - **Mnemo**, a memory game with as many settings as you can bear.
 - **Knockout**, rock-paper-scissors for up to sixteen, with or without lizard and Spock.
 - **Zas**, a race of eyes: your card and the one in the middle have one picture in common. Who sees it first?
+- **Incognito**, everyone knows the secret but one of you, who has to pretend. Who is it?
 
-It's being built: the three can be played, and more games and ways to play them are coming ([the plan](docs/PLAN.md)).
+It's being built: the four can be played, and more games and ways to play them are coming ([the plan](docs/PLAN.md)).
 
 - What it is and what it must respect: [docs/BRIEF.md](docs/BRIEF.md)
 - Milestones and where it stands: [docs/PLAN.md](docs/PLAN.md)

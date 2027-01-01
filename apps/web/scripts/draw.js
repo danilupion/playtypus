@@ -1,10 +1,10 @@
 // Our own drawings, made into the files the app serves: `pnpm --filter @playtypus/web draw`. What it writes is kept in
 // the repository, so it's run only when a drawing changes.
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { mug, sitter, sticker, svg, swimmer } from './art.js';
+import { disguise, mug, question, sitter, sticker, svg, swimmer } from './art.js';
 import { linkPictures } from './links.js';
 
 const out = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -99,6 +99,7 @@ const ico = async (source, sizes, path) => {
 };
 
 const links = await linkPictures();
+await mkdir(out('public/games'), { recursive: true });
 await Promise.all([
   writeFile(out('public/themes/album/back.svg'), svg(200, 150, back)),
   writeFile(out('public/themes/pool/back.svg'), svg(120, 120, buoy)),
@@ -108,6 +109,21 @@ await Promise.all([
     .resize(560)
     .webp({ quality: 88, effort: 6 })
     .toFile(out('public/themes/album/platypus.webp')),
+  // Lower, for the hat to fit.
+  sharp(
+    Buffer.from(
+      sticker(
+        240,
+        260,
+        `<g transform="translate(0 16)">${sitter({ held: question })}${disguise}</g>`,
+        7,
+      ),
+    ),
+    { density: 200 },
+  )
+    .resize(560)
+    .webp({ quality: 88, effort: 6 })
+    .toFile(out('public/games/incognito.webp')),
   water(1920, 1080).webp({ quality: 62, effort: 6 }).toFile(out('public/themes/pool/water.webp')),
   // For whoever looks for it by its name, without reading the page: Plausible, for one.
   ico(icon(112, 2.1), [16, 32, 48], 'src/app/favicon.ico'),

@@ -3,9 +3,10 @@
 import { isRefusal } from '@playtypus/engine/game';
 import { playMove, resultOf, startMatch, timeoutMatch } from '@playtypus/engine/match';
 import { openRandom, testSeed } from '@playtypus/engine/random';
+import { clues } from '@playtypus/pictures/clues';
 import { decks } from '@playtypus/pictures/decks';
 
-import { knockoutTrial, mnemoTrial, zasTrial } from '../dist/testing/trials.js';
+import { incognitoTrial, knockoutTrial, mnemoTrial, zasTrial } from '../dist/testing/trials.js';
 
 const seed = Number(process.argv[2] ?? Math.floor(Math.random() * 1_000_000));
 const watching = { seats: [] };
@@ -45,7 +46,10 @@ const podium = (result) =>
   result.map((place, index) => `${index + 1}. ${place.join(' and ')}`).join('   ');
 
 const nameOf = new Map(
-  Object.values(decks).flatMap(({ pictures }) => pictures.map(({ id, name }) => [id, name.en])),
+  [...Object.values(decks).flatMap(({ pictures }) => pictures), ...clues].map(({ id, name }) => [
+    id,
+    name.en,
+  ]),
 );
 
 /** Face down, a dot; open, the picture; found, the picture and whose it is. */
@@ -115,5 +119,32 @@ for (const { events, view, result } of play(zasTrial, 'little', ['Ana', 'Bruno',
   }
   if (result) {
     console.log(`\n  ${podium(result)}`);
+  }
+}
+
+console.log('\nINCOGNITO, with pictures: twice round, three secrets\n');
+for (const { events, view, result } of play(incognitoTrial, 'pictures', [
+  'Ana',
+  'Bruno',
+  'Carla',
+  'Dora',
+])) {
+  for (const event of events) {
+    if (event.kind === 'vote') {
+      for (const seat of view.order) {
+        const given = view.given.filter((clue) => clue.seat === seat);
+        console.log(`  ${seat}: ${given.map(({ picture }) => nameOf.get(picture)).join(', ')}`);
+      }
+    } else if (event.kind === 'counted') {
+      console.log(`    ${event.caught ?? 'nobody'} is caught`);
+    } else if (event.kind === 'told') {
+      const how = { away: 'gets away', guessed: 'guesses it', failed: 'can’t guess it' };
+      console.log(
+        `    ${event.incognito} was incognito, and ${how[event.outcome]}: ${nameOf.get(event.secret)}\n`,
+      );
+    }
+  }
+  if (result) {
+    console.log(`  ${podium(result)}`);
   }
 }

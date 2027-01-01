@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { clues } from './clues.js';
 import { creditOf, deckIds, decks, deckWith } from './decks.js';
 
 it('A picture says which deck it is from', () => {
@@ -8,6 +9,16 @@ it('A picture says which deck it is from', () => {
   expect(new Set(all).size).toBe(all.length);
   expect(deckWith('pizza')?.id).toBe('food');
   expect(deckWith('nothing')).toBeNull();
+});
+
+it('No two clues are the same, nor are called the same', () => {
+  for (const values of [
+    clues.map(({ id }) => id),
+    clues.map(({ name }) => name.en),
+    clues.map(({ name }) => name.es),
+  ]) {
+    expect(new Set(values).size).toBe(values.length);
+  }
 });
 
 describe.each(deckIds)('The deck %s', (id) => {

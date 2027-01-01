@@ -1,3 +1,4 @@
+import type { IncognitoView } from '@playtypus/games/incognito/incognito';
 import type { ZasView } from '@playtypus/games/zas/zas';
 
 import { openRandom, testSeed } from '@playtypus/engine/random';
@@ -831,7 +832,7 @@ it(
         const device = random.pick(devices);
         const seats = evening.room.seats;
         const seat = random.pick(['none', ...seats.map(({ id }) => id)]);
-        const game = random.pick(['mnemo', 'knockout', 'zas']);
+        const game = random.pick(['mnemo', 'knockout', 'zas', 'incognito']);
         const name = `guest-${random.int(1, 9)}`;
         const commands: readonly Command[] = [
           {
@@ -872,12 +873,28 @@ it(
             picture: random.pick(hands[next] ?? []).picture,
             turn,
           });
+          const inIncognito = ({ phase, order }: IncognitoView): object => {
+            switch (phase.kind) {
+              case 'clue':
+                return phase.offer.length > 0
+                  ? { kind: 'clue', picture: random.pick(phase.offer) }
+                  : { kind: 'said' };
+              case 'vote':
+                return { kind: 'vote', for: random.pick([...order, null]) };
+              case 'lastChance':
+                return { kind: 'guess', picture: random.pick(phase.options) };
+              default:
+                return { kind: 'seen' };
+            }
+          };
           const move =
             match?.game === 'mnemo'
               ? { kind: 'turnOver', card: random.int(0, 59) }
               : match?.game === 'zas'
                 ? inZas(match.view as ZasView)
-                : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
+                : match?.game === 'incognito'
+                  ? inIncognito(match.view as IncognitoView)
+                  : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
           refused = evening.ask(evening.deviceOf(next), { kind: 'move', seat: next, move });
         } else {
           const command = random.pick(commands);

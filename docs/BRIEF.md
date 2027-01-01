@@ -11,16 +11,16 @@ theirs.
 
 ## Words
 
-| Word   | Meaning                                                                                                |
-| ------ | ------------------------------------------------------------------------------------------------------ |
-| Game   | A plug-in: Mnemo, Knockout, Zas                                                                        |
-| Room   | Where people meet. It has a code, a host, seats, and a game with its settings. It outlives its matches |
-| Match  | What a room plays in one go, ending in a winner: one or more rounds                                    |
-| Round  | One board dealt and cleared, in Mnemo; one throw by everyone left, in Knockout                         |
-| Device | A browser that has visited, known by a secret cookie                                                   |
-| Guest  | A nickname and an avatar, with a stable id. A device can hold several                                  |
-| Theme  | How a room looks: the sticker album or the pool. It never changes how a game plays                     |
-| Seat   | A guest's place in a match. Whoever is in the room without one is watching                             |
+| Word   | Meaning                                                                                                  |
+| ------ | -------------------------------------------------------------------------------------------------------- |
+| Game   | A plug-in: Mnemo, Knockout, Zas, Incognito                                                               |
+| Room   | Where people meet. It has a code, a host, seats, and a game with its settings. It outlives its matches   |
+| Match  | What a room plays in one go, ending in a winner: one or more rounds                                      |
+| Round  | One board dealt and cleared, in Mnemo; one throw by everyone left, in Knockout; one secret, in Incognito |
+| Device | A browser that has visited, known by a secret cookie                                                     |
+| Guest  | A nickname and an avatar, with a stable id. A device can hold several                                    |
+| Theme  | How a room looks: the sticker album or the pool. It never changes how a game plays                       |
+| Seat   | A guest's place in a match. Whoever is in the room without one is watching                               |
 
 ## What it must do
 
@@ -36,7 +36,7 @@ theirs.
 6. **English and Spanish.** The browser's language by default, with a switch.
 7. **Rooms with a theme,** chosen by the host: the sticker album or the pool.
 8. **Two games at first:** Mnemo, and a tiny one that isn't memory-shaped, Knockout. Then more, one by one: Zas is the
-   third.
+   third, and Incognito the fourth.
 
 ## When someone doesn't come back
 
@@ -141,6 +141,29 @@ in the middle for all. Between any two cards there's one picture that's the same
 - The next card is never the one that whoever has just won could find with the same picture again.
 - The idea is a very old one in geometry, and there are well-known card games with it. Neither their names nor their
   looks are used.
+
+## Incognito
+
+Everyone knows the secret but one of you, who has to pretend. For 3 to 8 players, on their own devices or sharing one.
+
+- **Everyone sees the same picture except one**, who is only told what kind of thing it is. They know that they're the
+  one, and nobody else does.
+- **Each gives a clue, twice round:** one word out loud, or one small picture out of twelve. It has to show that you know
+  the secret, and not say what it is. Words are never typed: that would be a chat.
+- **Then everyone votes at once** for whoever they think it is. Votes can be changed until the last one, and then they're
+  all seen. With a tie nobody is caught.
+- **Whoever is caught has a last chance:** to pick the secret out of eight pictures.
+- **Points:** two for whoever is incognito if they get away, one if they're caught and guess it; and one for each of the
+  others if they don't. After three secrets, whoever has most points wins.
+- **The host chooses** how clues are given, how many each gives (1 to 3), what the secret can be (animals, food,
+  fantasy), whether there's a clock, and how many secrets there are (1, 3 or 5).
+- **Presets:** Out loud; With pictures (60 seconds for each); Lightning (pictures, once round, 30 seconds, 5 secrets).
+- **Sharing a device,** each looks while they hold a finger on the card, and passes it on. To vote they all point at
+  somebody at once, and one of them taps whoever gets the most fingers.
+- **Nothing gives them away:** the two kinds of card look alike from across a table, the big words on top are the same for
+  all, and so are the sounds.
+- If whoever was incognito leaves, that secret is over with no points. With fewer than three left, so is the match.
+- Clues with pictures are to be tried: if they aren't fun, they go.
 
 ## The look
 

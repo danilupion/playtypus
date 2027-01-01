@@ -3,11 +3,12 @@ import type { ZasEvent, ZasView } from '@playtypus/games/zas/zas';
 
 import { useLocale, useTranslations } from 'next-intl';
 
+import { usePictureName } from '@/ui/usePictureName';
+
 import type { GameUi, MatchProps, Said, Telling } from '../game-ui';
 
 import { Board } from './Board';
 import { Settings } from './Settings';
-import { usePictureName } from './usePictureName';
 
 type Zas = MatchProps<ZasView>;
 

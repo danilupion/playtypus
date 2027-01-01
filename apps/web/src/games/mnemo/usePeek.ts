@@ -4,6 +4,8 @@ import type { ButtonHTMLAttributes } from 'react';
 import { LOOK_MS } from '@playtypus/games/mnemo/special';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
+import { holding } from '@/ui/holding';
+
 import type { MatchProps } from '../game-ui';
 
 /** Less than this isn't holding a finger down: they can try again. */
@@ -77,40 +79,16 @@ export const usePeek = ({ view, mine, act }: MatchProps<MnemoView>): Peek => {
       const letGo = (): void => {
         release(index);
       };
-      return {
-        onPointerDown: (event) => {
-          // So that a finger that slips off the card is still holding it.
-          event.currentTarget.setPointerCapture(event.pointerId);
+      return holding({
+        press: () => {
           press(index);
         },
-        onPointerUp: letGo,
-        onPointerCancel: letGo,
-        onKeyDown: (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            // A key that's held down says so over and over.
-            if (!event.repeat) {
-              press(index);
-            }
-          }
+        letGo,
+        // It shows them for as long as anybody gets.
+        click: () => {
+          setHeld(true);
         },
-        onKeyUp: (event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            letGo();
-          }
-        },
-        onBlur: letGo,
-        // A screen reader's click has no finger to hold down: it shows them for as long as anybody gets.
-        onClick: (event) => {
-          if (event.detail === 0) {
-            setHeld(true);
-          }
-        },
-        onContextMenu: (event) => {
-          event.preventDefault();
-        },
-      };
+      });
     },
   };
 };

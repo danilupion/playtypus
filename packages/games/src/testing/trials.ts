@@ -1,8 +1,15 @@
 import type { SeatId, Viewer } from '@playtypus/engine/game';
 import type { AnyTrial, Trial } from '@playtypus/engine/testing/harness';
 
-import { deckIds } from '@playtypus/pictures/decks';
+import { deckIds, decks } from '@playtypus/pictures/decks';
 
+import type { IncognitoConfig } from '../incognito/config.js';
+import type {
+  IncognitoEvent,
+  IncognitoMove,
+  IncognitoState,
+  IncognitoView,
+} from '../incognito/incognito.js';
 import type {
   Hand,
   KnockoutConfig,
@@ -16,6 +23,8 @@ import type { MnemoEvent, MnemoMove, MnemoState, MnemoView } from '../mnemo/mnem
 import type { ZasConfig } from '../zas/config.js';
 import type { ZasEvent, ZasMove, ZasState, ZasView } from '../zas/zas.js';
 
+import { incognitoDecks, limits as incognitoLimits, ways } from '../incognito/config.js';
+import { incognito, OPTIONS } from '../incognito/incognito.js';
 import { knockout } from '../knockout/knockout.js';
 import { hands } from '../knockout/knockout.js';
 import { cardsOf, limits, mnemoConfig } from '../mnemo/config.js';
@@ -201,4 +210,104 @@ export const zasTrial: Trial<ZasConfig, ZasState, ZasMove, ZasView, ZasEvent> = 
   redeal: (before) => before,
 };
 
-export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial, zasTrial];
+/** Everyone still in it but `seat`: who they can vote for. */
+const othersOf = ({ seats, gone }: IncognitoState, seat: SeatId): SeatId[] =>
+  seats.filter((id) => id !== seat && !gone.includes(id));
+
+const isTold = ({ phase }: IncognitoState): boolean =>
+  phase.kind === 'told' || phase.kind === 'over';
+
+export const incognitoTrial: Trial<
+  IncognitoConfig,
+  IncognitoState,
+  IncognitoMove,
+  IncognitoView,
+  IncognitoEvent
+> = {
+  game: incognito,
+
+  config: (random) => ({
+    clues: random.pick(ways),
+    laps: random.pick([1, 2, 3]),
+    deck: random.pick(incognitoDecks),
+    seconds: random.pick([
+      null,
+      random.int(incognitoLimits.seconds.min, incognitoLimits.seconds.max),
+    ]),
+    rounds: random.pick([1, 3, 5]),
+  }),
+
+  /** Half the time, a vote for whoever it is, so that they're caught now and then. */
+  move(state, seat, random) {
+    const { phase } = state;
+    switch (phase.kind) {
+      case 'clue':
+        return phase.offer.length > 0
+          ? { kind: 'clue', picture: random.pick(phase.offer) }
+          : { kind: 'said' };
+      case 'vote': {
+        const others = othersOf(state, seat);
+        return {
+          kind: 'vote',
+          for:
+            others.includes(state.incognito) && random.int(0, 1) === 1
+              ? state.incognito
+              : random.pick([...others, null]),
+        };
+      }
+      case 'lastChance':
+        return { kind: 'guess', picture: random.pick(state.options) };
+      default:
+        return { kind: 'seen' };
+    }
+  },
+
+  bound: ({ rounds, laps }) => rounds * (8 + 8 * laps + 200),
+
+  /**
+   * Whoever knows the secret doesn't know who else does, and whoever is incognito doesn't know the secret; whoever
+   * watches, neither. Nobody knows what the others vote until everyone has.
+   */
+  redeal(before, after, viewer, random) {
+    if (isTold(before) || isTold(after)) {
+      return before;
+    }
+    const isCaught = [before, after].some(({ phase }) => phase.kind === 'lastChance');
+    const isOne = viewer.seats.includes(before.incognito);
+    const knows = viewer.seats.some((id) => id !== before.incognito);
+    // Whoever has left, and it went on, wasn't it.
+    const could = after.seats.filter(
+      (id) => !after.gone.includes(id) && !viewer.seats.includes(id),
+    );
+    const options =
+      knows || isCaught
+        ? before.options
+        : random.shuffle(decks[before.config.deck].pictures.map(({ id }) => id)).slice(0, OPTIONS);
+    const { phase } = before;
+    return {
+      ...before,
+      options,
+      secret: knows ? before.secret : random.pick(options),
+      incognito: isCaught || isOne ? before.incognito : random.pick(could),
+      phase:
+        phase.kind === 'vote' && after.phase.kind === 'vote'
+          ? {
+              ...phase,
+              votes: Object.fromEntries(
+                Object.entries(phase.votes).map(([id, vote]) => [
+                  id,
+                  viewer.seats.includes(id) ? vote : random.pick([...othersOf(before, id), null]),
+                ]),
+              ),
+            }
+          : phase,
+    };
+  },
+
+  otherMove: (move, seat, after, _viewer, random) =>
+    move.kind === 'vote' && after.phase.kind === 'vote'
+      ? { ...move, for: random.pick([...othersOf(after, seat), null]) }
+      : move,
+};
+
+export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial, zasTrial, incognitoTrial];

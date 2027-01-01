@@ -2,7 +2,7 @@
   "name": "@playtypus/games",
   "version": "0.6.0",
   "private": true,
-  "description": "The games, as pure code: Mnemo, Knockout and Zas",
+  "description": "The games, as pure code: Mnemo, Knockout, Zas and Incognito",
   "license": "MIT",
   "type": "module",
   "exports": {

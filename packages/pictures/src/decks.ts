@@ -20,7 +20,7 @@ export const deckIds = ['animals', 'food', 'fantasy', 'clocks'] as const;
 export type DeckId = (typeof deckIds)[number];
 
 /** `id | English | Spanish`, one for each line. */
-const list = (text: string): Picture[] =>
+export const list = (text: string): Picture[] =>
   text
     .trim()
     .split('\n')

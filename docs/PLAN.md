@@ -171,10 +171,16 @@ Not a milestone: one by one, each drawn first for us to look at, and then built 
   that arrives late never counts as a mistake. The cards come from a rule and not from a list, and a test looks at every
   pair of them. Matches being played go on, and pages from before are told to reload.
 - To try it: on two phones, in the same room, Change, Zas. With small children, Little ones.
-- **Incognito** (who hasn't seen the secret?): drawn, not built.
+- **Incognito** (who hasn't seen the secret?): ready. It's the first with a secret that all but one share, so the
+  harness is asked two things: that whoever is incognito, or only watches, can't know what it is, and that nobody else
+  can know who they are. The eight pictures to guess from are drawn before the secret, and the secret from them, so that
+  neither their order nor which they are says anything. If somebody leaves during the vote, everyone votes again: to take
+  back only the votes for them would say whose those were.
+- To try it: three or more, Change, Incognito. Out loud with one phone for all is the quickest.
 
-**Checks:** the harness, as for any game; end to end, a race with a wrong tap, three to the end while one of them loses
-the connection, and somebody who only watches.
+**Checks:** the harness, as for any game. End to end, for Zas, a race with a wrong tap, three to the end while one of them
+loses the connection, and somebody who only watches; for Incognito, a whole secret with nothing in any browser that it
+shouldn't have, a match with one phone for all, and somebody who loses the connection and finds the same secret.
 
 ## Risks
 

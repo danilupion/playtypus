@@ -6,10 +6,9 @@ import { css, cx } from 'styled-system/css';
 
 import { useLook } from '@/themes/current';
 import { CardPicture } from '@/ui/Sprite';
+import { usePictureName } from '@/ui/usePictureName';
 
 import type { Player } from '../game-ui';
-
-import { usePictureName } from './usePictureName';
 
 /** Across and down, for so many pictures, on a card that's wider than tall. */
 const across = (size: number): number => (size > 4 ? 3 : 2);

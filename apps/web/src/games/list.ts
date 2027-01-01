@@ -2,6 +2,7 @@ import type { Messages } from '@playtypus/i18n/catalog';
 
 import type { GameUi } from './game-ui';
 
+import { incognitoUi } from './incognito/ui';
 import { knockoutUi } from './knockout/ui';
 import { mnemoUi } from './mnemo/ui';
 import { zasUi } from './zas/ui';
@@ -13,6 +14,7 @@ const screens: Readonly<Record<GameId, GameUi>> = {
   mnemo: mnemoUi,
   knockout: knockoutUi,
   zas: zasUi,
+  incognito: incognitoUi,
 };
 
 export const gameIds = Object.keys(screens) as GameId[];

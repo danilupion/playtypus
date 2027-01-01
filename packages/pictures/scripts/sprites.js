@@ -1,9 +1,10 @@
 // Turns each deck into one image, its pictures side by side in the deck's order: dist/sprites/<deck>.svg. The signs,
-// which aren't cards, go in one of their own.
+// and the clues, which aren't cards, go in one of their own each.
 // The whole deck is one download, so nothing asked for later says which card is which (ADR-0006).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
+import { clues } from '../dist/clues.js';
 import { decks } from '../dist/decks.js';
 import { signs } from '../dist/signs.js';
 
@@ -54,4 +55,9 @@ draw(
   'signs',
   'fluent-emoji',
   signs.map((sign) => sign.picture),
+);
+draw(
+  'clues',
+  'fluent-emoji',
+  clues.map((clue) => clue.id),
 );
