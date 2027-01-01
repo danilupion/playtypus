@@ -1,5 +1,19 @@
 # @playtypus/web
 
+## 0.11.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+- Updated dependencies [fea759b]
+  - @playtypus/engine@0.3.1
+  - @playtypus/games@0.8.1
+  - @playtypus/i18n@0.9.1
+  - @playtypus/pictures@0.4.1
+  - @playtypus/protocol@0.8.1
+  - @playtypus/room@0.3.1
+  - @playtypus/visitors@0.2.1
+
 ## 0.11.0
 
 ### Minor Changes

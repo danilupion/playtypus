@@ -1,5 +1,11 @@
 # @playtypus/i18n
 
+## 0.9.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+
 ## 0.9.0
 
 ### Minor Changes

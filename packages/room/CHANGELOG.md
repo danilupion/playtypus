@@ -1,5 +1,13 @@
 # @playtypus/room
 
+## 0.3.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+- Updated dependencies [fea759b]
+  - @playtypus/engine@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @playtypus/games
 
+## 0.8.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+- Updated dependencies [fea759b]
+  - @playtypus/engine@0.3.1
+  - @playtypus/pictures@0.4.1
+
 ## 0.8.0
 
 ### Minor Changes

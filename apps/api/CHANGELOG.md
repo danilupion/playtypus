@@ -1,5 +1,18 @@
 # @playtypus/api
 
+## 0.9.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+- Updated dependencies [fea759b]
+  - @playtypus/db@0.1.1
+  - @playtypus/engine@0.3.1
+  - @playtypus/games@0.8.1
+  - @playtypus/protocol@0.8.1
+  - @playtypus/room@0.3.1
+  - @playtypus/visitors@0.2.1
+
 ## 0.9.0
 
 ### Minor Changes

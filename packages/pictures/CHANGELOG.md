@@ -1,5 +1,11 @@
 # @playtypus/pictures
 
+## 0.4.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @playtypus/migrations
 
+## 0.1.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+
 ## 0.1.0
 
 ### Minor Changes

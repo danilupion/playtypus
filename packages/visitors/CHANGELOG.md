@@ -1,5 +1,11 @@
 # @playtypus/visitors
 
+## 0.2.1
+
+### Patch Changes
+
+- fea759b: Dependencies bump
+
 ## 0.2.0
 
 ### Minor Changes
