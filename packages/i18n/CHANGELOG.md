@@ -1,5 +1,12 @@
 # @playtypus/i18n
 
+## 0.8.0
+
+### Minor Changes
+
+- cc76977: Incognito, a new game: everyone knows the secret but one of you, who has to pretend. Clues are a word out loud or a
+  picture, and it's also for one phone shared by all.
+
 ## 0.7.0
 
 ### Minor Changes
