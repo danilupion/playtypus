@@ -17,6 +17,8 @@ export interface MatchProps<View = unknown> {
   readonly mine: readonly SeatId[];
   readonly isOver: boolean;
   readonly act: (seat: SeatId, move: unknown) => void;
+  /** When a moment of the match's clock comes, on the page's own; null while it's stopped. */
+  readonly comesAt: (moment: number) => number | null;
 }
 
 export interface Standing {
@@ -53,6 +55,13 @@ export interface GameUi {
   readonly useTelling: () => (props: MatchProps) => Telling;
   readonly useSaid: () => (event: unknown, props: MatchProps) => Said;
   readonly Board: ComponentType<MatchProps>;
+  /** Behind the board, to the edges of what it lies on. */
+  readonly Behind?: ComponentType<MatchProps>;
   /** Under the board, instead of the scores. */
   readonly Foot?: ComponentType<MatchProps>;
+  /** Where everyone wins or loses at once: how it ended, in a few words, and what to show of it instead of a ranking. */
+  readonly together?: {
+    readonly useVerdict: () => (props: MatchProps) => string;
+    readonly Ending: ComponentType<MatchProps>;
+  };
 }

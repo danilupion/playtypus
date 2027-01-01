@@ -7,6 +7,7 @@ import { usePictureName } from '@/ui/usePictureName';
 
 import type { GameUi, MatchProps, Said, Telling } from '../game-ui';
 
+import { meIn } from '../me';
 import { Board } from './Board';
 import { Settings } from './Settings';
 
@@ -30,7 +31,7 @@ const useTelling: GameUi['useTelling'] = () => {
     const { view, players, mine } = props as Zas;
     const { phase } = view;
     const winner = phase.kind === 'won' ? phase.seat : null;
-    const me = view.players.find(({ seat, gone }) => !gone && mine.includes(seat))?.seat ?? null;
+    const me = meIn(view, mine);
     const told = {
       who: me,
       until: null,

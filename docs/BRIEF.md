@@ -13,9 +13,9 @@ theirs.
 
 | Word   | Meaning                                                                                                  |
 | ------ | -------------------------------------------------------------------------------------------------------- |
-| Game   | A plug-in: Mnemo, Knockout, Zas, Incognito                                                               |
+| Game   | A plug-in: Mnemo, Knockout, Zas, Incognito, Submarine, Doodle                                            |
 | Room   | Where people meet. It has a code, a host, seats, and a game with its settings. It outlives its matches   |
-| Match  | What a room plays in one go, ending in a winner: one or more rounds                                      |
+| Match  | What a room plays in one go, ending in a winner, or with all of them winning or losing at once           |
 | Round  | One board dealt and cleared, in Mnemo; one throw by everyone left, in Knockout; one secret, in Incognito |
 | Device | A browser that has visited, known by a secret cookie                                                     |
 | Guest  | A nickname and an avatar, with a stable id. A device can hold several                                    |
@@ -36,7 +36,7 @@ theirs.
 6. **English and Spanish.** The browser's language by default, with a switch.
 7. **Rooms with a theme,** chosen by the host: the sticker album or the pool.
 8. **Two games at first:** Mnemo, and a tiny one that isn't memory-shaped, Knockout. Then more, one by one: Zas is the
-   third, and Incognito the fourth.
+   third, Incognito the fourth, Submarine the fifth, and Doodle the sixth.
 
 ## When someone doesn't come back
 
@@ -164,6 +164,52 @@ Everyone knows the secret but one of you, who has to pretend. For 3 to 8 players
   all, and so are the sounds.
 - If whoever was incognito leaves, that secret is over with no points. With fewer than three left, so is the match.
 - Clues with pictures are to be tried: if they aren't fun, they go.
+
+## Submarine
+
+Everyone shouts and everyone obeys. For 2 to 8 players, each on their own device, in the same room or on a call. It's the
+first where nobody plays against anybody: all win, or all lose.
+
+- **Each has a panel of controls,** called by their pictures: buttons to press, levers that are up or down, and dials
+  from 1 to 4. No two in the submarine have the same picture.
+- **Each has one order at a time,** and it's always for somebody else's panel, without saying whose: "Cactus: up!". So
+  it has to be shouted, and everybody has to listen while they shout theirs.
+- **An order that nobody obeys in time is a leak.** The water rises behind the controls, on every phone at once. If it
+  gets to the top, they sink.
+- **After enough orders they go deeper:** other controls, five seconds to look at them, less time for each order, and
+  some of the water goes out. At the bottom of the last one they've won.
+- **Touching what nobody asked for** leaves it as it was and that panel stuck for a second and a half, so that trying
+  everything doesn't pay. What was asked for a moment ago is forgiven.
+- **The more they are, the more time they have,** and the orders don't double if the people do: they can't all be heard
+  at once.
+- **The host chooses** how many controls each has (3, 4 or 6), whether there are numbers, how fast it goes, and how many
+  times they go deeper (3, 5 or 8).
+- **Presets:** Crew (4 controls, 5 depths); Little ones (3, without numbers, calm, 3 depths); Storm (6, frantic).
+- **Whoever isn't there** is left alone after three orders that run out without them touching anything: nobody is asked
+  for anything of theirs until they're back. With only two left that can't be, and they'll sink.
+- Everyone has a win more in the room if they get to the bottom, and nobody has if they sink.
+- There are well-known games where people shout orders at each other. Neither their names nor their looks are used.
+
+## Doodle
+
+One draws with a finger, and the rest say what it is before anyone else does. For 2 to 8 players, each on their own device.
+
+- **Whoever draws chooses one of three pictures** that only they see. They can leave it to somebody else, too: nobody has
+  to draw. The others see the drawing as it's being made.
+- **The rest choose from twelve,** all of the same kind, with one tap. Each can get three wrong; with more it would be a
+  matter of tapping them all. Nobody is told what somebody else has tapped.
+- **Points:** three for the first to guess it, two for the second and one for the rest. Whoever draws has one for each of
+  them, up to three. When everybody has drawn twice, whoever has most points wins.
+- **To draw with:** six colours, a thin line and a thick one, taking back the last line, and starting again.
+- **The time starts with the first line.** Without one in twenty seconds, it's somebody else's turn.
+- **The host chooses** what's drawn (animals, food, fantasy, things, or a bit of everything), how many pictures there are
+  to choose from (6, 9 or 12), the seconds for each drawing (30, 60 or 90), and how many each of them draws (1 to 3).
+- **Presets:** Sketch; Little ones (animals, 6 pictures, 90 seconds, one each); In a hurry (things, 30 seconds).
+- **Never in a public room.** What's drawn can be anything, words too, and nobody looks at it first. Among friends that's
+  fine; with strangers it would be the chat that there isn't. Nor can a room be made public while it's being played.
+- Drawings aren't kept: each goes when the next one starts, and the last one with the match.
+- The game is an old one, for a board and two teams. There are well-known versions of it, on paper and online: neither
+  their names nor their looks are used.
 
 ## The look
 

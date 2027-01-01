@@ -41,6 +41,33 @@ export const disguise =
 export const question =
   '<rect x="24" y="150" width="50" height="66" rx="9" fill="#fff" stroke="#1a1040" stroke-width="4"/><path d="M40 173c0-13 19-13 19-1 0 8-9 8-9 15" fill="none" stroke="#ff3d7f" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="199" r="4" fill="#ff3d7f"/>';
 
+/** A painter's hat, for the one that sits. */
+export const beret =
+  '<path d="M46 34C30 2 78-26 128-18c44 6 74 30 64 50-8 14-38 8-72 8s-62 8-74-6Z" fill="#ff3d7f"/><path d="M60 14C70-4 98-10 120-8" fill="none" stroke="#ff9bc0" stroke-width="8" stroke-linecap="round"/><path d="M128-16c0-4 2-7 6-8" fill="none" stroke="#1a1040" stroke-width="8" stroke-linecap="round"/><path d="M54 36c34-9 98-9 132 0" fill="none" stroke="#c81f5c" stroke-width="10" stroke-linecap="round"/>';
+/** In its hand, to draw with. */
+export const pencil =
+  '<g transform="rotate(24 58 184)"><path d="M46 132h24v82H46Z" fill="#ffd21f"/><path d="M54 132h8v82h-8Z" fill="#f0a800"/><path d="M46 132h24v-14a6 6 0 0 0-6-6H52a6 6 0 0 0-6 6Z" fill="#ff6f9f"/><path d="M46 124h24v10H46Z" fill="#d9d0f5"/><path d="M46 214h24l-12 26Z" fill="#ffe3bd"/><path d="M53 229h10l-5 11Z" fill="#1a1040"/></g>';
+/** A captain's hat, for the one that sits. */
+export const cap =
+  '<path d="M50 24C44-6 84-20 120-20s76 14 70 44c-30-12-110-12-140 0Z" fill="#fff"/><path d="M50 24C44-6 84-20 120-20" fill="none" stroke="#d9d0f5" stroke-width="5" stroke-linecap="round"/><path d="M52 20c34-12 102-12 136 0l-3 18c-32-10-98-10-130 0Z" fill="#1a1040"/><path d="M58 37c34-11 90-11 124 0 2 9-20 15-62 15S56 46 58 37Z" fill="#3a2a78"/><circle cx="120" cy="10" r="12" fill="#ffd21f"/><path d="M120 3v14M114 11c0 8 12 8 12 0M116 6h8" fill="none" stroke="#1a1040" stroke-width="2.600" stroke-linecap="round"/>';
+/** In its hand, to shout with. */
+export const megaphone =
+  '<path d="M44 176 84 150v64L44 192Z" fill="#ff3d7f"/><ellipse cx="84" cy="182" rx="9" ry="33" fill="#1a1040"/><ellipse cx="85" cy="182" rx="5" ry="25" fill="#ff9bc0"/><rect x="28" y="174" width="18" height="20" rx="6" fill="#1a1040"/><path d="M46 194l4 18h-11l-4-18Z" fill="#1a1040"/>';
+
+/** With a platypus at the window, and the tail of the screw on the left. 340 × 250. */
+export const submarine = () =>
+  '<path d="M196 62V30c0-9 5-14 14-14h16v15h-13v31Z" fill="#1a1040"/><circle cx="230" cy="23.500" r="9" fill="#9fe3ff" stroke="#1a1040" stroke-width="5"/>' +
+  '<path d="M124 92c0-26 12-36 34-36h46c22 0 32 12 34 36Z" fill="#e0487c"/><path d="M150 72h56" stroke="#ff9bc0" stroke-width="7" stroke-linecap="round"/>' +
+  '<path d="M44 158 14 120c-6-8 2-14 9-10l44 24Zm0 0L14 196c-6 8 2 14 9 10l44-24Z" fill="#1a1040"/><rect x="4" y="150" width="34" height="16" rx="8" fill="#5b3df0"/>' +
+  '<path d="M40 158c0-46 58-76 142-76 92 0 150 30 150 76s-58 76-150 76c-84 0-142-30-142-76Z" fill="#ff6f9f"/>' +
+  '<path d="M44 176c14 36 66 58 138 58 80 0 134-22 147-58-50 22-232 24-285 0Z" fill="#e0487c"/>' +
+  '<path d="M92 104c30-14 86-18 130-13" fill="none" stroke="#ffc2d8" stroke-width="8" stroke-linecap="round"/>' +
+  '<circle cx="252" cy="152" r="54" fill="#1a1040"/><circle cx="252" cy="152" r="45" fill="#9fe3ff"/>' +
+  `<clipPath id="window"><circle cx="252" cy="152" r="45"/></clipPath><g clip-path="url(#window)"><g transform="translate(194 112) scale(.58)">${mug()}</g></g>` +
+  '<path d="M222 124a42 42 0 0 1 18-13" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>' +
+  '<circle cx="164" cy="152" r="21" fill="#1a1040"/><circle cx="164" cy="152" r="14" fill="#ffd21f"/><circle cx="104" cy="152" r="21" fill="#1a1040"/><circle cx="104" cy="152" r="14" fill="#ffd21f"/>' +
+  '<g fill="#1a1040" opacity=".35"><circle cx="76" cy="128" r="4"/><circle cx="76" cy="180" r="4"/><circle cx="134" cy="206" r="4"/><circle cx="194" cy="212" r="4"/></g>';
+
 /** Facing us, sitting, with something in its hand. 240 × 260. */
 export const sitter = (c = {}) => {
   const {

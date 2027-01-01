@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import type { GameUi, MatchProps, Said, Telling } from '../game-ui';
 
+import { meIn } from '../me';
 import { Board } from './Board';
 import { placeName } from './places';
 import { Settings } from './Settings';
@@ -202,8 +203,8 @@ const useTelling: GameUi['useTelling'] = () => {
           until: phase.until,
         };
       case 'rush': {
-        const me = view.players.find(({ seat, gone }) => !gone && mine.includes(seat))?.seat;
-        if (me === undefined) {
+        const me = meIn(view, mine);
+        if (me === null) {
           return { ...told, headline: t('rush.title'), hint: t('rush.how') };
         }
         const opened = phase.tries.find((each) => each.seat === me)?.open ?? [];

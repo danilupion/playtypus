@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { shapes } from '../src/themes/album/shapes.ts';
-import { disguise, mug, question, sitter, svg } from './art.js';
+import { beret, cap, disguise, megaphone, mug, pencil, question, sitter, svg } from './art.js';
 
 const INK = '#1a1040';
 
@@ -128,6 +128,47 @@ const cardWith = (picture) =>
   `<rect x="24" y="150" width="50" height="66" rx="9" fill="#fff" stroke="${INK}" stroke-width="4"/>` +
   `<g transform="translate(33 167)">${picture}</g>`;
 
+/** Something drawn with a finger: each stroke, its colour and where it goes. */
+const drawing = (...strokes) =>
+  card(
+    strokes
+      .map(
+        ([colour, path]) =>
+          `<path d="${path}" fill="none" stroke="${colour}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`,
+      )
+      .join(''),
+  );
+
+/** One of the submarine's: its picture, and under it what moves. */
+const control = (picture, moves) =>
+  card(`<g transform="translate(-46 -94) scale(2.875)">${picture}</g>${moves}`);
+const push = `<rect x="-64" y="18" width="128" height="68" rx="34" fill="#e0487c"/><rect x="-64" y="10" width="128" height="68" rx="34" fill="#ff6f9f"/>`;
+const arrow = (up) =>
+  `<path d="${up ? 'M-14 7 0-9 14 7' : 'M-14-7 0 9 14-7'}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`;
+const lever = (at) =>
+  [1, 0]
+    .map((each, index) => {
+      const isOn = each === at;
+      return (
+        `<g transform="translate(${index * 68 - 34} 50)" color="${isOn ? '#fff' : INK}"><rect x="-31" y="-32" width="62" ` +
+        `height="64" rx="18" fill="${isOn ? '#5b3df0' : '#efeaff'}"/>${arrow(each === 1)}</g>`
+      );
+    })
+    .join('');
+const dial = (at) =>
+  [1, 2, 3, 4]
+    .map((each) => {
+      const { glyphs, positions } = letters.layout(String(each));
+      const scale = 26 / letters.unitsPerEm;
+      const isOn = each === at;
+      return (
+        `<g transform="translate(${each * 35 - 87.5} 50)"><rect x="-16" y="-32" width="32" height="64" rx="11" ` +
+        `fill="${isOn ? '#5b3df0' : '#efeaff'}"/><path d="${glyphs[0].path.toSVG()}" fill="${isOn ? '#fff' : INK}" ` +
+        `transform="translate(${(-positions[0].xAdvance * scale) / 2} 9.500) scale(${scale} ${-scale})"/></g>`
+      );
+    })
+    .join('');
+
 /** Four things at the sides of the platypus, and its name on top. */
 const picture = ({ name, colours: [back, dots], held, worn = '', sides }) => {
   const at = [
@@ -176,6 +217,54 @@ const games = {
     colours: ['#c9f23a', '#d8f76b'],
     held: lens,
     sides: await Promise.all([0, 12, 3, 9].map(four)),
+  }),
+  doodle: () => ({
+    name: 'Doodle',
+    colours: ['#ffb37a', '#ffc394'],
+    held: pencil,
+    worn: beret,
+    sides: [
+      drawing(
+        ['#ffb400', 'M-26 2C-26-36 30-36 28 2S-28 38-26 0'],
+        [
+          '#ffb400',
+          'M0-52v-18M40-38 54-52M54 2h18M40 40 54 54M0 54v20M-40 40-56 56M-52 2h-20M-40-38-54-54',
+        ],
+      ),
+      drawing(
+        ['#1a1040', 'M-48 70V-6H50V72Z'],
+        ['#e8243f', 'M-64-2C-40-22-22-44 2-66 26-44 42-20 66-2'],
+        ['#2479e8', 'M-12 70V26H16V70'],
+      ),
+      drawing(
+        [
+          '#2479e8',
+          'M-64 4C-42-40 14-36 30 4 12 42-42 42-64 4ZM30 4C42-16 50-24 58-28 54-6 54 10 58 34 48 29 40 18 30 4',
+        ],
+        ['#1a1040', 'M-40-6h.1'],
+        ['#2479e8', 'M-18-14C-8-4-8 10-18 22'],
+      ),
+      drawing(
+        ['#8a4b22', 'M-4 74C0 50-2 34-2 16'],
+        [
+          '#12a150',
+          'M-40 8C-70-6-58-40-36-40-34-70 14-76 24-50 58-52 68-10 40 8 20 24-22 24-40 8Z',
+        ],
+        ['#e8243f', 'M-22-18h.1M12-30h.1M24-6h.1M-6 2h.1'],
+      ),
+    ],
+  }),
+  submarine: async () => ({
+    name: 'Submarine',
+    colours: ['#5ed3ea', '#7bddf0'],
+    held: megaphone,
+    worn: cap,
+    sides: [
+      control(await clue('snowflake'), lever(1)),
+      control(await clue('balloon'), push),
+      control(await clue('crown'), dial(3)),
+      control(await clue('sailboat'), lever(0)),
+    ],
   }),
   incognito: async () => ({
     name: 'Incognito',

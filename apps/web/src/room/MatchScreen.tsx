@@ -218,17 +218,22 @@ export const MatchScreen = ({ match, at }: { match: Match; at: number }) => {
   const { surface, Mark } = useLook();
   const { view, mine, tv, ask } = useRoom();
   const ui = gameUi(match.game);
-  const props = matchProps(match, mine, (seat, move) => {
-    void ask({ kind: 'move', seat, move });
-  });
+  const props = matchProps(
+    match,
+    mine,
+    (seat, move) => {
+      void ask({ kind: 'move', seat, move });
+    },
+    at,
+  );
   const told = ui.useTelling()(props);
-  const verdict = useVerdict();
+  const verdict = useVerdict(ui);
   // How it's going is each game's to tell, and how it ended is the same for all.
   const telling = match.result
     ? {
         ...told,
         who: match.result[0]?.length === 1 ? (match.result[0][0] ?? null) : null,
-        headline: verdict(match.result, match.players),
+        headline: verdict(match.result, props),
         hint: '',
       }
     : told;
@@ -423,7 +428,9 @@ export const MatchScreen = ({ match, at }: { match: Match; at: number }) => {
           )}
         </div>
       </header>
-      <div className={surface.table} />
+      <div className={cx(surface.table, css({ position: 'relative', overflow: 'clip' }))}>
+        {ui.Behind && <ui.Behind {...props} />}
+      </div>
       <div
         className={css({
           gridRow: '2',
@@ -476,8 +483,9 @@ export const MatchScreen = ({ match, at }: { match: Match; at: number }) => {
       </div>
       {isOver && showsResult && match.result && (
         <Result
+          ui={ui}
           places={match.result}
-          players={match.players}
+          props={props}
           countOf={(seat) => telling.standings[seat]?.count}
         />
       )}

@@ -18,7 +18,8 @@ seats and reconnection.
   is the same match, and it tells nobody what they shouldn't know. A new secret needs its line in the game's `redeal`.
 - **A saved match keeps its meaning.** If `packages/games/saved/` changes, the game's `version` goes up.
 - **Losing the connection is normal.** ADR-0003's table says what happens to whoever goes, and each line has its test.
-- **Little about people:** a nickname and an avatar. No accounts, no chat, nothing from third parties in the browser. Visits
+- **Little about people:** a nickname and an avatar. No accounts, no chat (a game where people draw is `amongFriends`:
+  never in a public room), nothing from third parties in the browser. Visits
   are counted without a room's code (ADR-0008): a new page goes on the list in `statistics/relay.ts`.
 - **Every picture has an author and a licence** in `packages/pictures`.
 - **Git:** no commit, push or branch operations without explicit permission.
@@ -27,8 +28,8 @@ seats and reconnection.
 
 - `packages/engine`: what a game is (`game.ts`), a match of one (`match.ts`), chance that can be saved (`random.ts`),
   and the harness
-- `packages/games`: `mnemo/`, `knockout/`, `zas/`, `incognito/`, the list of them (`games.ts`) and how to try each
-  (`testing/trials.ts`)
+- `packages/games`: `mnemo/`, `knockout/`, `zas/`, `incognito/`, `submarine/`, `doodle/`, the list of them (`games.ts`)
+  and how to try each (`testing/trials.ts`)
 - `packages/room`: `room.ts` (what a room is, and its times), `happen.ts` (what can happen to it), `playing.ts` (its
   match, and time going by), `view.ts` (what each device gets)
 - `packages/pictures`: the decks, the reactions and hands, the clues, their credits, and a sprite of each made in the build

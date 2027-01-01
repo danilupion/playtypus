@@ -64,8 +64,12 @@ export const moveOn = (
 
 /** Why a match can't start with these seats and settings, or null. */
 export const whyNotStart = (games: Games, room: Room): string | null => {
-  const { min, max, oneDeviceEach } = gameOf(games, room.game).seating(room.config);
+  const game = gameOf(games, room.game);
+  const { min, max, oneDeviceEach } = game.seating(room.config);
   const seats = room.seats.filter((seat) => !seat.sitsOut);
+  if (room.listed && game.amongFriends) {
+    return 'amongFriends';
+  }
   if (seats.length < min) {
     return 'tooFewPlayers';
   }

@@ -54,6 +54,8 @@ export interface Game<Config, State, Move, View, Event> {
   readonly presets: readonly { readonly id: string; readonly config: Config }[];
   readonly state: ZodType<State>;
   readonly move: ZodType<Move>;
+  /** People make something in it that the others see, and nobody looks at it first: it's not for rooms open to anyone. */
+  readonly amongFriends?: boolean;
 
   seating(config: Config): Seating;
   setup(config: Config, seats: readonly SeatId[], at: Moment): Step<State, Event>;

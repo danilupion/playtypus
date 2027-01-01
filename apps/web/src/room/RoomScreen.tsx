@@ -113,7 +113,7 @@ const News = ({
   // The listener is always the last one drawn, so the subscription doesn't have to change with every message.
   const listener = useRef<(seen: Seen) => void>(() => undefined);
   useEffect(() => {
-    listener.current = ({ view, news }) => {
+    listener.current = ({ view, news, at }) => {
       if (!view) {
         return;
       }
@@ -128,6 +128,7 @@ const News = ({
                     view.match as NonNullable<typeof view.match>,
                     mine,
                     () => undefined,
+                    at,
                   );
                   const heard = said(event, props);
                   if (heard.tune) {
@@ -158,7 +159,7 @@ const News = ({
         }
       });
       if (view.match?.result && news.some(({ kind }) => kind === 'game')) {
-        play('win');
+        play(view.match.result[0]?.length === 0 ? 'out' : 'win');
       }
       if (texts.length > 0) {
         setText(texts.join(' '));

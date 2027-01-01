@@ -2,16 +2,24 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 
-import type { Player } from '@/games/game-ui';
+import type { GameUi, MatchProps } from '@/games/game-ui';
 
-/** How a match ended, in a few words, whichever game it was. */
-export const useVerdict = (): ((
-  places: readonly (readonly string[])[],
-  players: readonly Player[],
-) => string) => {
+/** Nothing of its own to say: it's a hook all the same, so that it's always called. */
+const useNone = (): null => null;
+
+/** How a match ended, in a few words: the same ones for any game with a winner. */
+export const useVerdict = ({
+  together,
+}: GameUi): ((places: readonly (readonly string[])[], props: MatchProps) => string) => {
   const t = useTranslations('result');
   const locale = useLocale();
-  return ([winners = []], players) => {
+  // A game's screens have its id as their key: it's always the same hook.
+  const ofAll = (together?.useVerdict ?? useNone)();
+  return ([winners = []], props) => {
+    if (ofAll) {
+      return ofAll(props);
+    }
+    const { players } = props;
     const names = new Intl.ListFormat(locale).format(
       winners.map((id) => players.find((player) => player.id === id)?.name ?? ''),
     );

@@ -44,6 +44,10 @@ type Ranking = readonly (readonly SeatId[])[]; // best first; those who tie shar
 type Viewer = { seats: readonly SeatId[] }; // several on a shared phone; none for the TV and whoever watches
 ```
 
+- **A game where people make something** that the others see says so (`amongFriends`), and the room only plays it by link:
+  nobody looks at what's made before it's shown.
+- **Where they all win or lose at once,** the first place has everyone, or nobody. An empty first place is a match that
+  nobody has won.
 - **Time** is the match's own clock, in milliseconds since it began. It stops when the match is paused or the server is
   down, so a deadline kept in the state is still right afterwards.
 - **`seating` depends on the settings:** Mnemo allows a shared phone, but not in real time. The TV needs no flag: it's a

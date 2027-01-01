@@ -34,6 +34,9 @@ The usual design is a full view first and numbered changes after. This keeps the
 way to be wrong and a second place to leak. The number says whether the events can be animated: with a gap, or a new
 `epoch` (the server restarted), the client shows the new state as it is.
 
+- **A drawing is the heaviest view there is,** up to some 30 KB, and it changes several times a second. The more there is
+  in it, the less often whoever draws says more: about 50 KB a second for each phone at most, and half that as a rule.
+
 ### 3. Coming back
 
 - **The server notices** by pinging every 20 seconds and closing after two without an answer.

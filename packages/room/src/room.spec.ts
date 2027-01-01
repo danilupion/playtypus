@@ -1,4 +1,6 @@
+import type { DoodleView } from '@playtypus/games/doodle/doodle';
 import type { IncognitoView } from '@playtypus/games/incognito/incognito';
+import type { SubmarineView } from '@playtypus/games/submarine/submarine';
 import type { ZasView } from '@playtypus/games/zas/zas';
 
 import { openRandom, testSeed } from '@playtypus/engine/random';
@@ -756,6 +758,23 @@ describe('Getting in and out', () => {
     expect(evening.view().code).toBe('WXYZ');
   });
 
+  it('has no game where people draw: strangers would see whatever it is', () => {
+    const evening = three();
+    evening.ask('ana-phone', {
+      kind: 'settings',
+      game: 'doodle',
+      config: gameById('doodle')?.presets[0]?.config,
+    });
+    evening.ask('ana-phone', { kind: 'list', listed: true });
+    expect(evening.view().notYet).toBe('amongFriends');
+    expect(evening.ask('ana-phone', { kind: 'start' })).toBe('amongFriends');
+    evening.ask('ana-phone', { kind: 'list', listed: false });
+    expect(evening.ask('ana-phone', { kind: 'start' })).toBeNull();
+    // Nor does it become one halfway.
+    expect(evening.ask('ana-phone', { kind: 'list', listed: true })).toBe('amongFriends');
+    expect(evening.view().listed).toBe(false);
+  });
+
   it('is in the lobby while it is listed, open, and somebody is there', () => {
     const evening = three();
     expect(listingOf(evening.room)).toBeNull();
@@ -832,7 +851,7 @@ it(
         const device = random.pick(devices);
         const seats = evening.room.seats;
         const seat = random.pick(['none', ...seats.map(({ id }) => id)]);
-        const game = random.pick(['mnemo', 'knockout', 'zas', 'incognito']);
+        const game = random.pick(['mnemo', 'knockout', 'zas', 'incognito', 'submarine', 'doodle']);
         const name = `guest-${random.int(1, 9)}`;
         const commands: readonly Command[] = [
           {
@@ -887,6 +906,34 @@ it(
                 return { kind: 'seen' };
             }
           };
+          const inDoodle = ({
+            phase,
+            offer,
+            options,
+            strokes,
+            artist,
+            turn,
+          }: DoodleView): object =>
+            next !== artist
+              ? { kind: 'guess', picture: random.pick(options), turn }
+              : phase.kind === 'choosing'
+                ? { kind: 'choose', picture: random.pick(offer) }
+                : {
+                    kind: 'ink',
+                    stroke: (strokes.at(-1)?.id ?? 0) + 1,
+                    colour: 0,
+                    thick: false,
+                    from: 0,
+                    points: [1, 2, 3, 4],
+                  };
+          const inSubmarine = ({ panels }: SubmarineView): object => {
+            const { picture, kind, at } = random.pick(panels[next] ?? []);
+            return {
+              kind: 'set',
+              picture,
+              to: kind === 'dial' ? (at % 4) + 1 : kind === 'lever' ? 1 - at : 0,
+            };
+          };
           const move =
             match?.game === 'mnemo'
               ? { kind: 'turnOver', card: random.int(0, 59) }
@@ -894,7 +941,11 @@ it(
                 ? inZas(match.view as ZasView)
                 : match?.game === 'incognito'
                   ? inIncognito(match.view as IncognitoView)
-                  : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
+                  : match?.game === 'submarine'
+                    ? inSubmarine(match.view as SubmarineView)
+                    : match?.game === 'doodle'
+                      ? inDoodle(match.view as DoodleView)
+                      : { kind: 'throw', hand: random.pick(['rock', 'paper', 'scissors']) };
           refused = evening.ask(evening.deviceOf(next), { kind: 'move', seat: next, move });
         } else {
           const command = random.pick(commands);

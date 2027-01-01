@@ -75,6 +75,15 @@ const tunes = {
       [70, 0.58, 0.5],
     ],
   },
+  leak: {
+    wave: 'sawtooth',
+    volume: 0.06,
+    notes: [
+      [520, 0, 0.14],
+      [390, 0.16, 0.14],
+      [520, 0.32, 0.14],
+    ],
+  },
   yourTurn: {
     wave: 'sine',
     volume: 0.18,

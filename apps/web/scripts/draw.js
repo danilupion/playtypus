@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-import { disguise, mug, question, sitter, sticker, svg, swimmer } from './art.js';
+import { disguise, mug, question, sitter, sticker, submarine, svg, swimmer } from './art.js';
 import { linkPictures } from './links.js';
 
 const out = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
@@ -124,6 +124,10 @@ await Promise.all([
     .resize(560)
     .webp({ quality: 88, effort: 6 })
     .toFile(out('public/games/incognito.webp')),
+  sharp(Buffer.from(sticker(340, 250, submarine(), 7)), { density: 200 })
+    .resize(720)
+    .webp({ quality: 88, effort: 6 })
+    .toFile(out('public/games/submarine.webp')),
   water(1920, 1080).webp({ quality: 62, effort: 6 }).toFile(out('public/themes/pool/water.webp')),
   // For whoever looks for it by its name, without reading the page: Plausible, for one.
   ico(icon(112, 2.1), [16, 32, 48], 'src/app/favicon.ico'),

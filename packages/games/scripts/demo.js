@@ -6,7 +6,14 @@ import { openRandom, testSeed } from '@playtypus/engine/random';
 import { clues } from '@playtypus/pictures/clues';
 import { decks } from '@playtypus/pictures/decks';
 
-import { incognitoTrial, knockoutTrial, mnemoTrial, zasTrial } from '../dist/testing/trials.js';
+import {
+  doodleTrial,
+  incognitoTrial,
+  knockoutTrial,
+  mnemoTrial,
+  submarineTrial,
+  zasTrial,
+} from '../dist/testing/trials.js';
 
 const seed = Number(process.argv[2] ?? Math.floor(Math.random() * 1_000_000));
 const watching = { seats: [] };
@@ -27,7 +34,8 @@ function* play({ game, move }, preset, seats) {
       return;
     }
     const waiting = [...game.waiting(match.state), ...game.free(match.state)];
-    if (waiting.length > 0) {
+    const due = game.deadline(match.state);
+    if (waiting.length > 0 && (due === null || now + 1_000 < due)) {
       const seat = chance.pick(waiting);
       now += 1_000;
       const next = playMove(game, match, seat, move(match.state, seat, chance), now);
@@ -36,7 +44,7 @@ function* play({ game, move }, preset, seats) {
       }
       ({ match, events } = next);
     } else {
-      now = game.deadline(match.state);
+      now = due;
       ({ match, events } = timeoutMatch(game, match, now));
     }
   }
@@ -146,5 +154,44 @@ for (const { events, view, result } of play(incognitoTrial, 'pictures', [
   }
   if (result) {
     console.log(`  ${podium(result)}`);
+  }
+}
+
+console.log('\nSUBMARINE, for the little ones: three depths\n');
+for (const { events, view, result } of play(submarineTrial, 'little', ['Ana', 'Bruno', 'Carla'])) {
+  for (const event of events) {
+    const said = {
+      depth: () => `\n  Depth ${event.depth}`,
+      done: () =>
+        `    ${event.for} shouts, and ${event.by} does it: ${view.done || view.goal} of ${view.goal}`,
+      jammed: () => `    ${event.seat} touches what nobody asked for`,
+      leak: () => `    nobody listens to ${event.for}: water, ${view.water} of ${view.full}`,
+      ended: () => `\n  ${event.won ? 'They made it to the bottom' : 'They’ve sunk'}`,
+    }[event.kind];
+    if (said) {
+      console.log(said());
+    }
+  }
+  if (result) {
+    console.log(`  ${view.obeyed} orders obeyed, ${view.leaks} leaks`);
+  }
+}
+
+console.log('\nDOODLE, for the little ones: one drawing each\n');
+for (const { events, view, result } of play(doodleTrial, 'little', ['Ana', 'Bruno', 'Carla'])) {
+  for (const event of events) {
+    const said = {
+      turn: () => `  ${event.turn}. ${event.artist} draws`,
+      right: () => `     ${event.seat} has got it: ${event.points}`,
+      wrong: () => `     ${event.seat} is wrong, ${event.left} tries left`,
+      told: () => `     with ${view.strokes.length} strokes, it was: ${nameOf.get(event.picture)}`,
+      passed: () => `     ${event.seat} would rather not`,
+    }[event.kind];
+    if (said) {
+      console.log(said());
+    }
+  }
+  if (result) {
+    console.log(`\n  ${podium(result)}`);
   }
 }

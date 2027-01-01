@@ -229,7 +229,8 @@ export const playThrough = (
       action = { kind: 'leave', seat: chance.pick(seats) };
     } else if (waiting.length > 0 && mishap <= 4) {
       action = { kind: 'skip', seat: chance.pick(waiting) };
-    } else if (movers.length > 0 && (deadline === null || mishap > 8)) {
+    } else if (movers.length > 0 && (deadline === null || (now < deadline && mishap > 8))) {
+      // Once it's time, that comes first, as in a room.
       const seat = chance.pick(movers);
       action = { kind: 'move', seat, move: trial.move(state, seat, chance) };
     } else if (deadline === null) {

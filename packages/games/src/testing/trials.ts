@@ -1,8 +1,11 @@
 import type { SeatId, Viewer } from '@playtypus/engine/game';
 import type { AnyTrial, Trial } from '@playtypus/engine/testing/harness';
 
+import { clues } from '@playtypus/pictures/clues';
 import { deckIds, decks } from '@playtypus/pictures/decks';
 
+import type { DoodleConfig } from '../doodle/config.js';
+import type { DoodleEvent, DoodleMove, DoodleState, DoodleView } from '../doodle/doodle.js';
 import type { IncognitoConfig } from '../incognito/config.js';
 import type {
   IncognitoEvent,
@@ -20,9 +23,18 @@ import type {
 } from '../knockout/knockout.js';
 import type { MnemoConfig } from '../mnemo/config.js';
 import type { MnemoEvent, MnemoMove, MnemoState, MnemoView } from '../mnemo/mnemo.js';
+import type { SubmarineConfig } from '../submarine/config.js';
+import type {
+  SubmarineEvent,
+  SubmarineMove,
+  SubmarineState,
+  SubmarineView,
+} from '../submarine/submarine.js';
 import type { ZasConfig } from '../zas/config.js';
 import type { ZasEvent, ZasMove, ZasState, ZasView } from '../zas/zas.js';
 
+import { kindIds } from '../doodle/config.js';
+import { COLOURS, doodle, SHEET } from '../doodle/doodle.js';
 import { incognitoDecks, limits as incognitoLimits, ways } from '../incognito/config.js';
 import { incognito, OPTIONS } from '../incognito/incognito.js';
 import { knockout } from '../knockout/knockout.js';
@@ -32,6 +44,8 @@ import { movements } from '../mnemo/living.js';
 import { mnemo } from '../mnemo/mnemo.js';
 import { openIn } from '../mnemo/rush.js';
 import { specialOf, specials } from '../mnemo/special.js';
+import { paceIds } from '../submarine/config.js';
+import { NUMBERS, submarine } from '../submarine/submarine.js';
 import { sizes, zasConfig, zasDecks, limits as zasLimits } from '../zas/config.js';
 import { zas } from '../zas/zas.js';
 
@@ -310,4 +324,176 @@ export const incognitoTrial: Trial<
       : move,
 };
 
-export const trials: readonly AnyTrial[] = [mnemoTrial, knockoutTrial, zasTrial, incognitoTrial];
+/** What everything that this viewer can't see could be called instead: each by the next name that they don't see. */
+const otherNames = (
+  { panels, orders }: SubmarineState,
+  { seats }: Viewer,
+): ((picture: string) => string) => {
+  const seen = seats.flatMap((id) => [
+    ...(panels[id] ?? []).map(({ picture }) => picture),
+    ...(orders[id] ? [orders[id].picture] : []),
+  ]);
+  const hidden = clues.map(({ id }) => id).filter((id) => !seen.includes(id));
+  return (picture) => {
+    const place = hidden.indexOf(picture);
+    return place < 0 ? picture : (hidden[(place + 1) % hidden.length] ?? picture);
+  };
+};
+
+export const submarineTrial: Trial<
+  SubmarineConfig,
+  SubmarineState,
+  SubmarineMove,
+  SubmarineView,
+  SubmarineEvent
+> = {
+  game: submarine,
+
+  config: (random) => ({
+    controls: random.pick([3, 4, 6]),
+    dials: random.pick([true, false]),
+    pace: random.pick(paceIds),
+    depths: random.pick([3, 5, 8]),
+  }),
+
+  /** What somebody is shouting, if it's theirs, three times in four. If not, whatever is there. */
+  move({ panels, orders }, seat, random) {
+    const mine = panels[seat] ?? [];
+    const asked = Object.values(orders).filter(({ picture }) =>
+      mine.some((each) => each.picture === picture),
+    );
+    if (asked.length > 0 && random.int(1, 4) > 1) {
+      const { picture, to } = random.pick(asked);
+      return { kind: 'set', picture, to };
+    }
+    const { picture, kind, at } = random.pick(mine);
+    const places = kind === 'dial' ? NUMBERS.filter((each) => each !== at) : [1 - at];
+    return random.int(1, 10) === 1
+      ? { kind: 'here' }
+      : { kind: 'set', picture, to: kind === 'button' ? 0 : random.pick(places) };
+  },
+
+  bound: ({ depths }) => depths * 8 * 200,
+
+  /** Nobody knows what there is on the others' panels, nor what they have to shout. */
+  redeal(before, after, viewer) {
+    // At another depth everything has another name, and once it's over nothing is hidden.
+    if (before.depth !== after.depth || after.phase.kind === 'over') {
+      return before;
+    }
+    const other = otherNames(after, viewer);
+    const renamed = <T extends { picture: string }>(each: T): T => ({
+      ...each,
+      picture: other(each.picture),
+    });
+    return {
+      ...before,
+      panels: Object.fromEntries(
+        Object.entries(before.panels).map(([id, panel]) => [id, panel.map(renamed)]),
+      ),
+      orders: Object.fromEntries(
+        Object.entries(before.orders).map(([id, order]) => [id, renamed(order)]),
+      ),
+      jammed: before.jammed.map(renamed),
+      late: before.late.map(renamed),
+    };
+  },
+
+  otherMove: (move, _seat, after, viewer) =>
+    move.kind === 'set' && after.phase.kind === 'working'
+      ? { ...move, picture: otherNames(after, viewer)(move.picture) }
+      : move,
+};
+
+/** The two that change places for a viewer who doesn't know what's being drawn: that one, and another it could be. */
+const swapFor = (
+  { phase, options, artist, right, wrong }: DoodleState,
+  { seats }: Viewer,
+): ((picture: string) => string) => {
+  const knows = seats.includes(artist) || right.some(({ seat }) => seats.includes(seat));
+  const ruledOut = seats.flatMap((seat) => wrong[seat] ?? []);
+  const secret = phase.kind === 'drawing' ? phase.picture : null;
+  const other = options.find((id) => id !== secret && !ruledOut.includes(id));
+  return (picture) =>
+    knows || secret === null || other === undefined
+      ? picture
+      : picture === secret
+        ? other
+        : picture === other
+          ? secret
+          : picture;
+};
+
+export const doodleTrial: Trial<DoodleConfig, DoodleState, DoodleMove, DoodleView, DoodleEvent> = {
+  game: doodle,
+
+  config: (random) => ({
+    from: random.pick([...kindIds, 'all']),
+    options: random.pick([6, 9, 12]),
+    seconds: random.pick([30, 60, 90]),
+    laps: random.pick([1, 2, 3]),
+  }),
+
+  move({ phase, artist, options, strokes, turn, wrong }, seat, random) {
+    if (phase.kind === 'choosing') {
+      return random.int(1, 10) === 1
+        ? { kind: 'pass' }
+        : { kind: 'choose', picture: random.pick(phase.offer) };
+    }
+    if (seat !== artist) {
+      const left = options.filter((id) => !(wrong[seat] ?? []).includes(id));
+      return { kind: 'guess', picture: random.pick(left), turn };
+    }
+    if (strokes.length > 0 && random.int(1, 8) === 1) {
+      return { kind: 'erase', keep: random.int(0, strokes.length - 1) };
+    }
+    const last = strokes.at(-1);
+    const goesOn = last !== undefined && random.int(0, 1) === 1;
+    return {
+      kind: 'ink',
+      stroke: (last?.id ?? 0) + (goesOn ? 0 : 1),
+      colour: random.int(0, COLOURS - 1),
+      thick: random.pick([true, false]),
+      from: goesOn ? last.points.length : 0,
+      points: Array.from({ length: 2 * random.int(1, 4) }, () => random.int(0, SHEET - 1)),
+    };
+  },
+
+  bound: ({ laps }) => laps * 8 * 200,
+
+  /** Whoever hasn't guessed it can't know which of them it is, nor what the one who draws could choose from. */
+  redeal(before, after, viewer) {
+    if (before.turn !== after.turn) {
+      return before;
+    }
+    const swap = swapFor(after, viewer);
+    const { phase } = before;
+    return {
+      ...before,
+      used: before.used.map(swap),
+      wrong: Object.fromEntries(
+        Object.entries(before.wrong).map(([seat, each]) => [seat, each.map(swap)]),
+      ),
+      phase:
+        phase.kind === 'choosing'
+          ? { ...phase, offer: phase.offer.map(swap) }
+          : 'picture' in phase
+            ? { ...phase, picture: swap(phase.picture) }
+            : phase,
+    };
+  },
+
+  otherMove: (move, _seat, after, viewer) =>
+    move.kind === 'choose' || move.kind === 'guess'
+      ? { ...move, picture: swapFor(after, viewer)(move.picture) }
+      : move,
+};
+
+export const trials: readonly AnyTrial[] = [
+  mnemoTrial,
+  knockoutTrial,
+  zasTrial,
+  incognitoTrial,
+  submarineTrial,
+  doodleTrial,
+];

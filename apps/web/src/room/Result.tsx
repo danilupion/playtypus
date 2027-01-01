@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { css, cx } from 'styled-system/css';
 
-import type { Player } from '@/games/game-ui';
+import type { GameUi, MatchProps } from '@/games/game-ui';
 
 import { useLook } from '@/themes/current';
 import { Mascot } from '@/themes/Mascot';
@@ -15,18 +15,22 @@ import { useVerdict } from './useVerdict';
 
 /** Who won, everybody's place, and what now. */
 export const Result = ({
+  ui,
   places,
-  players,
+  props,
   countOf,
 }: {
+  ui: GameUi;
   places: readonly (readonly string[])[];
-  players: readonly Player[];
+  props: MatchProps;
   countOf: (seat: string) => number | undefined;
 }) => {
   const t = useTranslations();
   const { Mark } = useLook();
   const { view, mine, tv, ask } = useRoom();
-  const headline = useVerdict()(places, players);
+  const headline = useVerdict(ui)(places, props);
+  const { players } = props;
+  const Ending = ui.together?.Ending;
   const host = view.seats.find((seat) => seat.host);
   // Those who tie share a place, and the next one counts them all.
   const placed = places.flatMap((seats, index) => {
@@ -70,48 +74,52 @@ export const Result = ({
             className={css({ w: 'full', h: 'auto', animation: 'bob 1.6s ease-in-out infinite' })}
           />
         </div>
-        <ol aria-label={t('result.places')} className={css({ display: 'grid', gap: '1' })}>
-          {placed.map(({ id, place }) => {
-            const player = players.find((each) => each.id === id);
-            const count = countOf(id);
-            return (
-              player && (
-                <li
-                  key={id}
-                  data-avatar={player.avatar}
-                  className={cx(
-                    css({
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '2',
-                      px: '3',
-                      py: '1',
-                      borderRadius: '16px',
-                    }),
-                    place === 1 && css({ bg: 'soft', fontWeight: '800', fontSize: 'lg' }),
-                  )}
-                >
-                  <span className={css({ minW: '9' })}>{t('result.place', { place })}</span>
-                  <Mark avatar={player.avatar} className={css({ w: '9' })} />
-                  <span
-                    className={css({
-                      flex: '1',
-                      minW: '0',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    })}
+        {Ending ? (
+          <Ending {...props} />
+        ) : (
+          <ol aria-label={t('result.places')} className={css({ display: 'grid', gap: '1' })}>
+            {placed.map(({ id, place }) => {
+              const player = players.find((each) => each.id === id);
+              const count = countOf(id);
+              return (
+                player && (
+                  <li
+                    key={id}
+                    data-avatar={player.avatar}
+                    className={cx(
+                      css({
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '2',
+                        px: '3',
+                        py: '1',
+                        borderRadius: '16px',
+                      }),
+                      place === 1 && css({ bg: 'soft', fontWeight: '800', fontSize: 'lg' }),
+                    )}
                   >
-                    {player.name}
-                  </span>
-                  {count !== undefined && (
-                    <span className={cx(display, css({ fontSize: 'xl' }))}>{count}</span>
-                  )}
-                </li>
-              )
-            );
-          })}
-        </ol>
+                    <span className={css({ minW: '9' })}>{t('result.place', { place })}</span>
+                    <Mark avatar={player.avatar} className={css({ w: '9' })} />
+                    <span
+                      className={css({
+                        flex: '1',
+                        minW: '0',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      })}
+                    >
+                      {player.name}
+                    </span>
+                    {count !== undefined && (
+                      <span className={cx(display, css({ fontSize: 'xl' }))}>{count}</span>
+                    )}
+                  </li>
+                )
+              );
+            })}
+          </ol>
+        )}
         {!tv &&
           (view.hosting ? (
             <>

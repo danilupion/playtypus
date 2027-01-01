@@ -362,7 +362,12 @@ const run = (
     case 'theme':
       return done({ ...room, theme: command.theme });
     case 'list':
-      return done({ ...room, listed: command.listed });
+      // Strangers would walk into what's being played.
+      return command.listed &&
+        isPlaying(room) &&
+        gameOf(games, room.playing.match.game).amongFriends
+        ? refuse(room, 'amongFriends')
+        : done({ ...room, listed: command.listed });
     case 'newCode':
       return done({ ...room, code: code() });
     case 'lock':

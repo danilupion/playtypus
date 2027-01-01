@@ -177,10 +177,28 @@ Not a milestone: one by one, each drawn first for us to look at, and then built 
   neither their order nor which they are says anything. If somebody leaves during the vote, everyone votes again: to take
   back only the votes for them would say whose those were.
 - To try it: three or more, Change, Incognito. Out loud with one phone for all is the quickest.
+- **Submarine** (shout your orders and obey everybody else's): ready, and not online yet. It's the first where they all
+  win or lose at once: the first place has everyone, or nobody, and a game can say how it ended in its own words. What
+  each has on their panel is a secret, and so is whose an order is for, or nobody would have to shout. The harness now
+  lets the time run out before anyone moves again, as a room does. How much time there is comes from crews made up by a
+  program, which read, wait for their turn to shout, and take a while to find things: with Crew, people used to it get to
+  the bottom, and a first time is close. Real people may say otherwise.
+- To try it: two or more phones in the same room, Change, Submarine. With children who can't read, Little ones: every
+  order is a picture and a sign too.
+- **Doodle** (what are they drawing?): ready, and not online yet. It's the first where people make something, so a game
+  can now say that it's only among friends, and the room refuses to play it where anyone can walk in. What's drawn is
+  seen at once by whoever draws it, and told to the server a few times a second as only what's missing there, so that
+  what was drawn without a connection arrives when there's one. The harness is asked that nobody can tell which of the
+  pictures it is from anything but the drawing.
+- To try it: two or more phones, Change, Doodle.
 
-**Checks:** the harness, as for any game. End to end, for Zas, a race with a wrong tap, three to the end while one of them
-loses the connection, and somebody who only watches; for Incognito, a whole secret with nothing in any browser that it
-shouldn't have, a match with one phone for all, and somebody who loses the connection and finds the same secret.
+**Checks:** the harness, as for any game. End to end, for Zas, a race with a wrong tap, three to the end while one
+of them loses the connection, and somebody who only watches; for Incognito, a whole secret with nothing in any
+browser that it shouldn't have, a match with one phone for all, and somebody who loses the connection and finds the
+same secret; for Submarine, orders and controls that no other browser has been told of, all the way to the bottom
+while one of them loses the connection, and sinking when nobody listens; for Doodle, a drawing that arrives at the
+rest as it was made without anything that says what it is, one that goes on without a connection and after a reload,
+and a public room that refuses it.
 
 ## Risks
 
