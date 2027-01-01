@@ -1,5 +1,19 @@
 # @playtypus/protocol
 
+## 0.8.0
+
+### Minor Changes
+
+- c732cfe: Doodle, a new game: one of you draws with a finger, and the rest race to say what it is. It's only for rooms by link: a
+  public one refuses it, since what's drawn can be anything.
+- c732cfe: Submarine, a new game: shout your orders, obey everybody else's, and go deep. It's the first where you all win or lose
+  together.
+
+### Patch Changes
+
+- Updated dependencies [c732cfe]
+  - @playtypus/room@0.3.0
+
 ## 0.7.0
 
 ### Minor Changes

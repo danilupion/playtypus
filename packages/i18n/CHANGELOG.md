@@ -1,5 +1,14 @@
 # @playtypus/i18n
 
+## 0.9.0
+
+### Minor Changes
+
+- c732cfe: Doodle, a new game: one of you draws with a finger, and the rest race to say what it is. It's only for rooms by link: a
+  public one refuses it, since what's drawn can be anything.
+- c732cfe: Submarine, a new game: shout your orders, obey everybody else's, and go deep. It's the first where you all win or lose
+  together.
+
 ## 0.8.0
 
 ### Minor Changes

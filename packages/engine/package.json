@@ -1,6 +1,6 @@
 {
   "name": "@playtypus/engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "What a game is, the random generator, and the tests every game gets",
   "license": "MIT",
