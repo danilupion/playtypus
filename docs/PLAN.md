@@ -177,7 +177,7 @@ Not a milestone: one by one, each drawn first for us to look at, and then built 
   neither their order nor which they are says anything. If somebody leaves during the vote, everyone votes again: to take
   back only the votes for them would say whose those were.
 - To try it: three or more, Change, Incognito. Out loud with one phone for all is the quickest.
-- **Submarine** (shout your orders and obey everybody else's): ready, and not online yet. It's the first where they all
+- **Submarine** (shout your orders and obey everybody else's): online. It's the first where they all
   win or lose at once: the first place has everyone, or nobody, and a game can say how it ended in its own words. What
   each has on their panel is a secret, and so is whose an order is for, or nobody would have to shout. The harness now
   lets the time run out before anyone moves again, as a room does. How much time there is comes from crews made up by a
@@ -185,7 +185,7 @@ Not a milestone: one by one, each drawn first for us to look at, and then built 
   the bottom, and a first time is close. Real people may say otherwise.
 - To try it: two or more phones in the same room, Change, Submarine. With children who can't read, Little ones: every
   order is a picture and a sign too.
-- **Doodle** (what are they drawing?): ready, and not online yet. It's the first where people make something, so a game
+- **Doodle** (what are they drawing?): online. It's the first where people make something, so a game
   can now say that it's only among friends, and the room refuses to play it where anyone can walk in. What's drawn is
   seen at once by whoever draws it, and told to the server a few times a second as only what's missing there, so that
   what was drawn without a connection arrives when there's one. The harness is asked that nobody can tell which of the
