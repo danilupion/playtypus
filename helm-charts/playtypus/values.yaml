@@ -3,12 +3,12 @@
 playtypus-migrations:
   nameOverride: migrations
   image:
-    tag: '0.1.0.dca2eb5'
+    tag: '0.1.1.3fcaeb5'
 playtypus-api:
   nameOverride: api
   image:
-    tag: '0.9.0.5e87e27'
+    tag: '0.9.1.3fcaeb5'
 playtypus-web:
   nameOverride: web
   image:
-    tag: '0.11.0.5e87e27'
+    tag: '0.11.1.3fcaeb5'
