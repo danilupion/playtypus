@@ -22,7 +22,7 @@ jobs:
   checks:
     name: Checks
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     outputs:
       renovate-changeset: ${{ steps.renovate.outputs.created }}
@@ -106,7 +106,7 @@ jobs:
   database:
     name: Database
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     services:
       postgres:
@@ -153,7 +153,7 @@ jobs:
   e2e:
     name: End to end
     if: github.event.pull_request.draft != true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     services:
       postgres:
@@ -210,7 +210,7 @@ jobs:
     name: Renovate changeset
     needs: [checks, database, e2e]
     if: needs.checks.outputs.renovate-changeset == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write
